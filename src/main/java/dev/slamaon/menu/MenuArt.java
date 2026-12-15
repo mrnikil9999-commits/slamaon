@@ -22,6 +22,7 @@ public final class MenuArt {
     public static final Identifier DESIGNER = id("designer_atlas");
     public static final Identifier WHITE = id("white");
     public static final Identifier LOADING = id("loading");
+    public static final Identifier PLAY_ICON = id("play_icon_ice");
 
     // Keep the vanilla identifier: the active ResourceManager (including resource packs)
     // owns this texture. Do not register it as a mod-owned SimpleTexture.
@@ -30,7 +31,7 @@ public final class MenuArt {
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath("slamaon", "textures/gui/" + name + ".png"); }
 
     public static void registerEarlyTextures(TextureManager manager) {
-        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE));
+        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, PLAY_ICON));
         for(String name:BedrockAssets.SIZES.keySet()) textures.add(BedrockAssets.id(name));
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {
