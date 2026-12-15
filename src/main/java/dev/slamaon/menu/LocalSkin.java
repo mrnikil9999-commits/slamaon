@@ -53,7 +53,7 @@ public final class LocalSkin {
             PlayerSkin current=skin;
             PlayerModelType wanted=selectedModel();
             if(current!=null&&current.model()!=wanted) {
-                skin=PlayerSkin.insecure(current.body().texturePath(),null,null,wanted);
+                skin=PlayerSkin.insecure(current.body(),null,null,wanted);
             }
         }
     }
@@ -75,28 +75,26 @@ public final class LocalSkin {
                     return CompletableFuture.<Void>failedFuture(new CancellationException("Skin load cancelled"));
                 }
 
-                CompletableFuture<Identifier> download;
                 try {
-                    download=new SkinTextureDownloader(mc.getProxy(),mc.getTextureManager(),mc)
+                    return new SkinTextureDownloader(mc.getProxy(),mc.getTextureManager(),mc)
                         .downloadAndRegisterSkin(Identifier.fromNamespaceAndPath("slamaon","local_skin"),
-                            temp,temp.toUri().toString(),true);
+                            temp,temp.toUri().toString(),true)
+                        .thenAccept(texture -> {
+                            synchronized(LOCK) {
+                                if(generation!=GENERATION.get())return;
+                                try {
+                                    Files.move(temp,destination,StandardCopyOption.REPLACE_EXISTING);
+                                } catch(IOException error) {
+                                    throw new CompletionException(error);
+                                }
+                                skin=PlayerSkin.insecure(texture,null,null,selectedModel());
+                                started=true;
+                            }
+                        }).whenComplete((ignored,error)->deleteQuietly(temp));
                 } catch(RuntimeException error) {
                     deleteQuietly(temp);
                     return CompletableFuture.<Void>failedFuture(error);
                 }
-
-                return download.thenAccept(texture -> {
-                    synchronized(LOCK) {
-                        if(generation!=GENERATION.get())return;
-                        try {
-                            Files.move(temp,destination,StandardCopyOption.REPLACE_EXISTING);
-                        } catch(IOException error) {
-                            throw new CompletionException(error);
-                        }
-                        skin=PlayerSkin.insecure(texture,null,null,selectedModel());
-                        started=true;
-                    }
-                }).whenComplete((ignored,error)->deleteQuietly(temp));
             });
     }
 
