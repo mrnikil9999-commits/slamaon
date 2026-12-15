@@ -1,9 +1,29 @@
 {
- "schemaVersion":1,"id":"slamaon","version":"${version}","name":"Slamaon · Sakura Menu",
- "description":"Animated Bedrock-inspired sakura menu and resource loading screen for Minecraft 26.3.",
- "authors":["mrnikil9999-commits"],"environment":"client",
- "entrypoints":{"client":["dev.slamaon.menu.SlamaonClient"]},
- "mixins":["slamaon.mixins.json"],
- "icon":"assets/slamaon/icon.png",
- "depends":{"fabricloader":">=0.20.1","minecraft":"26.3","java":">=25"}
+  "schemaVersion": 1,
+  "id": "slamaon",
+  "version": "${version}",
+  "name": "MenuSalamoN",
+  "description": "Designer-inspired animated Minecraft menu with account skin, editable nickname, Bedrock typography and a seamless bundled video background.",
+  "authors": [
+    "Саламон"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.slamaon.menu.SlamaonClient"
+    ]
+  },
+  "mixins": [
+    "slamaon.mixins.json"
+  ],
+  "icon": "assets/slamaon/icon.png",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "26.3",
+    "java": ">=25",
+    "fabric-resource-loader-v1": ">=3.1.3"
+  },
+  "contact": {
+    "sources": "https://github.com/mrnikil9999-commits/slamaon"
+  }
 }

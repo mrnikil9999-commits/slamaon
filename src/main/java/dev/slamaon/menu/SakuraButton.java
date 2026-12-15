@@ -4,66 +4,80 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.InputWithModifiers;
-import net.minecraft.network.chat.Component;
 
 public final class SakuraButton extends AbstractButton {
-    public enum Kind { PLAY, TAB, SIDE, SMALL }
+    public enum Kind { PLAY, TAB, SIDE, SMALL, NAME, UPDATE, SERVER, PHONE, HELP }
     private final Kind kind;
     private final int icon;
     private final Runnable action;
     private float hover;
     private long last;
     private double pressedUntil;
+    private final long appeared=System.nanoTime();
     public SakuraButton(int x,int y,int w,int h,String label,int icon,Kind kind,Runnable action) {
-        super(x,y,w,h,Component.literal(label));this.kind=kind;this.icon=icon;this.action=action;
+        super(x,y,w,h,MenuArt.component(label));this.kind=kind;this.icon=icon;this.action=action;
     }
     @Override public void onPress(InputWithModifiers input) { pressedUntil=System.nanoTime()/1e9+.12;action.run(); }
     @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
-        long now=System.nanoTime();
-        float dt=last==0?.016f:Math.min(.1f,(now-last)/1e9f);last=now;
+        long now=System.nanoTime();float dt=last==0?.016f:Math.min(.1f,(now-last)/1e9f);last=now;
         float target=isHoveredOrFocused()&&active?1:0;
-        hover=SlamaonClient.settings.animations ? hover+(target-hover)*(1-(float)Math.exp(-dt*13)) : target;
-        int x=getX(),y=getY()-(int)(hover*2),w=getWidth(),h=getHeight();
-        if (now/1e9<pressedUntil) y+=2;
-        if (kind==Kind.SIDE) {
-            if(hover>.02) MenuArt.frame(g,x,y,w,h,((int)(hover*130)<<24)|0x0b2433,0x776b9baf);
-            int size=Math.min(25,h-12);
-            int iy=y+1+(int)(Math.sin(MenuArt.time()*2.2+icon)*(1.4+hover));
-            MenuArt.icon(g,icon,x+(w-size)/2,iy,size);
-            float scale=Math.min(.65f,(w-2f)/net.minecraft.client.Minecraft.getInstance().font.width(getMessage()));
-            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h-9,scale,active?0xfff0f7ef:0xff7b8b92,true);
+        hover=SlamaonClient.settings.animations?hover+(target-hover)*(1-(float)Math.exp(-dt*13)):target;
+        float eased=hover*hover*(3-2*hover);
+        boolean pressed=now/1e9<pressedUntil;
+        int x=getX(),y=getY(),w=getWidth(),h=getHeight();
+        float alpha=SlamaonClient.settings.animations?Math.min(1,(now-appeared)/220_000_000f):1;
+        g.pose().pushMatrix();
+        float size=1+(kind==Kind.TAB||kind==Kind.SIDE?.025f:.009f)*eased;
+        if(kind!=Kind.NAME) {g.pose().translate(x+w/2f,y+h/2f-(pressed?-1.5f:eased*1.2f));g.pose().scale(size,size);g.pose().translate(-x-w/2f,-y-h/2f);}
+        if(kind==Kind.NAME) {
+            int pillW=w-24;
+            MenuArt.frame(g,x,y,pillW,h,0xe6202424,0xff85806c);
+            DesignerAtlas.draw(g,DesignerAtlas.Card.PENCIL,x+pillW+4,y+(h-16)/2,16,16,alpha);
+            float scale=Math.min(.82f,(pillW-16f)/Math.max(1,MenuArt.width(getMessage().getString())));
+            g.enableScissor(x+5,y+3,x+pillW-5,y+h-3);
+            MenuArt.text(g,getMessage().getString(),x+pillW/2f,y+(h-8*scale)/2+2,scale,MenuArt.fade(0xfff5f0d7,alpha),true);
+            g.disableScissor();
+        } else if(kind==Kind.SIDE) {
+            DesignerAtlas.draw(g,icon==3?DesignerAtlas.Card.MODS:DesignerAtlas.Card.SETTINGS,x,y,w,h,alpha);
+            int is=Math.min(27,h*2/3);
+            g.pose().pushMatrix();g.pose().translate(0,-eased);
+            MenuArt.icon(g,icon,x+(w-is)/2,y+2,is);g.pose().popMatrix();
+            float scale=Math.min(.78f,(w-6f)/Math.max(1,MenuArt.width(getMessage().getString())));
+            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h*.79f,scale,MenuArt.fade(0xfff4f3df,alpha),true);
+        } else if(kind==Kind.TAB) {
+            var card=icon==6?DesignerAtlas.Card.NETWORK:icon==0?DesignerAtlas.Card.WARDROBE:DesignerAtlas.Card.SINGLE;
+            DesignerAtlas.draw(g,card,x,y,w,h,alpha);
+            float scale=Math.min(.8f,(w-9f)/Math.max(1,MenuArt.width(getMessage().getString())));
+            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h*.73f,scale,MenuArt.fade(active?0xffeef8ff:0xff9aa7ad,alpha),true);
+        } else if(kind==Kind.PLAY) {
+            DesignerAtlas.draw(g,DesignerAtlas.Card.PLAY,x,y,w,h,alpha);
+            float scale=Math.min(1.4f,(w*.65f)/Math.max(1,MenuArt.width(getMessage().getString())));
+            int tw=Math.round(MenuArt.width(getMessage().getString())*scale),is=Math.max(16,(int)(h*.65));
+            int left=x+(w-tw-is-7)/2;
+            int ix=Math.round(x+w/2f+(left-x-w/2f)*size);
+            int iy=Math.round(y+h/2f-(pressed?-1.5f:eased*1.2f)+((h-is)/2f-h/2f)*size);
+            PlayIcon3D.draw(g,ix,iy,Math.round(is*size),eased);
+            MenuArt.text(g,getMessage().getString(),left+is+7,y+(h-8*scale)/2+1,scale,MenuArt.fade(0xfff4ffe4,alpha),false);
+            if(eased>.01) {
+                int shine=x+(int)((MenuArt.time()*.24%1)*w);
+                g.enableScissor(x+5,y+4,x+w-5,y+h-4);
+                g.fillGradient(shine,y+4,shine+8,y+h-4,MenuArt.fade(0x24ffffff,eased),MenuArt.fade(0x02ffffff,eased));g.disableScissor();
+            }
+        } else if(kind==Kind.PHONE||kind==Kind.HELP) {
+            DesignerAtlas.draw(g,DesignerAtlas.Card.UPDATES,x,y,w,h,alpha);
+            if(kind==Kind.PHONE) {
+                int px=x+w/2-3,py=y+h/2-6;
+                g.outline(px,py,7,12,0xffe6d3a6);g.fill(px+2,py+2,px+5,py+8,0xff87d2e6);g.fill(px+3,py+10,px+4,py+11,0xfffff4d0);
+            } else MenuArt.text(g,"?",x+w/2f,y+(h-12)/2,1.3f,0xfff6efd6,true);
         } else {
-            boolean play=kind==Kind.PLAY;
-            int edge=active?(hover>.2?0xffd5faff:play?0xffa6e9a1:0xff527b97):0xff45515c;
-            MenuArt.frame(g,x,y,w,h,play?0xff205e16:0xf00c1d30,edge);
-            int light=play?mix(0xff5ebd2c,0xff85da44,hover):mix(0xff203b50,0xff39627b,hover);
-            int dark=play?mix(0xff276f19,0xff3e8b21,hover):0xff0a1626;
-            g.fillGradient(x+2,y+2,x+w-2,y+h-4,light,dark);
-            g.fill(x+3,y+h-4,x+w-3,y+h-1,play?0xff173e12:0xff060e1a);
-            float scale=play?1.35f:Math.min(.68f,(w-25f)/Math.max(1,net.minecraft.client.Minecraft.getInstance().font.width(getMessage())));
-            int size=play?18:15;
-            int textWidth=(int)(net.minecraft.client.Minecraft.getInstance().font.width(getMessage())*scale);
-            int contentWidth=textWidth+(icon>=0?size+5:0);
-            int left=x+(w-contentWidth)/2;
-            if(icon>=0) {
-                int iy=y+(h-size)/2-1+(int)Math.round(Math.sin(MenuArt.time()*2+icon)*.6);
-                MenuArt.icon(g,icon,left,iy,size);
-            }
-            MenuArt.text(g,getMessage().getString(),left+(icon>=0?size+5:0),y+(h-8*scale)/2-1,scale,active?0xfff7fff0:0xff9aa8aa,false);
-            if(play) {
-                g.horizontalLine(x+4,x+w-5,y+1,0xffe0f9fc);
-                for(int i=6;i<w-6;i+=13) g.fill(x+i,y+2,x+i+2,y+3+i%5,0xffcaecf4);
-                if(hover>.01) {
-                    int shine=x+(int)((MenuArt.time()*.35%1)*(w-8));
-                    g.fill(shine+2,y+7,shine+4,y+h-7,0x26edffe5);
-                }
-            }
+            var card=kind==Kind.SERVER?DesignerAtlas.Card.SERVER:DesignerAtlas.Card.UPDATES;
+            DesignerAtlas.draw(g,card,x,y,w,h,alpha);
+            float scale=Math.min(kind==Kind.UPDATE?.85f:1f,(w-12f)/Math.max(1,MenuArt.width(getMessage().getString())));
+            MenuArt.text(g,getMessage().getString(),x+w/2f,y+(h-8*scale)/2,scale,MenuArt.fade(active?0xffeff8f6:0xff99a8ad,alpha),true);
         }
-        if(isFocused()) g.outline(x-2,y-2,w+4,h+4,0xffe4faff);
+        if(eased>.01&&kind!=Kind.NAME) g.outline(x+1,y+1,w-2,h-2,MenuArt.fade(0xfff5e6ae,eased*.8f));
+        if(isFocused()) g.outline(x-1,y-1,w+2,h+2,0xffffefb8);
+        g.pose().popMatrix();
     }
-    public static int mix(int a,int b,float f) {
-        int r=(int)(((a>>16)&255)*(1-f)+((b>>16)&255)*f),g=(int)(((a>>8)&255)*(1-f)+((b>>8)&255)*f),bl=(int)((a&255)*(1-f)+(b&255)*f);
-        return 0xff000000|r<<16|g<<8|bl;
-    }
-    @Override protected void updateWidgetNarration(NarrationElementOutput output) { defaultButtonNarrationText(output); }
+    @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
 }

@@ -1,0 +1,71 @@
+package dev.slamaon.menu;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.narration.NarratedElementType;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import java.util.function.Supplier;
+
+/** Uses the signed-in account's SkinManager lookup; never resolves a skin from the menu alias. */
+public final class AccountSkinWidget extends AbstractWidget {
+    private final PreviewModel wide,slim;
+    private final Supplier<PlayerSkin> skin;
+    private float yaw=15,headX,headY;
+    private long last;
+    private final String requestedName;
+    private java.util.concurrent.CompletableFuture<java.util.Optional<PlayerSkin>> namedSkin;
+    public AccountSkinWidget(int x,int y,int w,int h) {
+        super(x,y,w,h,Component.literal("Скин вашего аккаунта."));
+        var mc=Minecraft.getInstance();var models=mc.getEntityModels();
+        wide=new PreviewModel(models.bakeLayer(ModelLayers.PLAYER));
+        slim=new PreviewModel(models.bakeLayer(ModelLayers.PLAYER_SLIM));
+        skin=mc.getSkinManager().createLookup(mc.getGameProfile(),false);
+        requestedName=SlamaonClient.settings.skinName.isBlank()?SlamaonClient.accountName():SlamaonClient.settings.skinName;
+    }
+    @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        long now=System.nanoTime();float dt=last==0?.016f:Math.min(.1f,(now-last)/1e9f);last=now;
+        float blend=SlamaonClient.settings.animations?1-(float)Math.exp(-dt*5):1;
+        float targetY=Math.clamp((mx-(getX()+width/2f))*.035f,-13,13);
+        float targetX=Math.clamp((my-(getY()+height*.25f))*.025f,-9,9);
+        double spin=SlamaonClient.settings.animations&&SlamaonClient.settings.rotateSkin?MenuArt.time()*12:0;
+        yaw+=((float)(15+spin)+targetY-yaw)*blend;headY+=(targetY*.012f-headY)*blend;headX+=(targetX*.012f-headX)*blend;
+        var value=skin.get();
+        boolean explicit=!SlamaonClient.settings.skinName.isBlank();
+        boolean standard=value.body().texturePath().getPath().startsWith("textures/entity/player/");
+        if((explicit||standard)&&SkinLookup.valid(requestedName)) {
+            if(namedSkin==null)namedSkin=SkinLookup.load(requestedName,false);
+            var resolved=namedSkin.getNow(java.util.Optional.empty());
+            if(resolved.isPresent())value=resolved.get();
+        }
+        var model=value.model()==PlayerModelType.SLIM?slim:wide;
+        double t=MenuArt.time();
+        model.bob=SlamaonClient.settings.animations?(float)Math.toRadians(Math.cos(Math.toRadians(t*103.2))*2.865+2.865):.05f;
+        model.lookX=headX;model.lookY=headY;
+        float breathe=SlamaonClient.settings.animations?(float)Math.sin(t*1.6)*.25f:0;
+        g.fill(getX()+width/4,getBottom()-3,getRight()-width/4,getBottom()-1,0x50051216);
+        g.skin(model,value.body().texturePath(),.97f*height/2.125f,-5+breathe,yaw,-1.0625f,getX(),getY(),getRight(),getBottom());
+    }
+    private static final class PreviewModel extends Model.Simple {
+        float bob,lookX,lookY;
+        PreviewModel(net.minecraft.client.model.geom.ModelPart root) { super(root,RenderTypes::entityTranslucent); }
+        @Override public void setupAnim(net.minecraft.util.Unit state) {
+            super.setupAnim(state);
+            root().getChild("left_arm").zRot=-bob;root().getChild("right_arm").zRot=bob;
+            root().getChild("head").xRot=lookX;root().getChild("head").yRot=lookY;
+            if(root().hasChild("left_sleeve"))root().getChild("left_sleeve").loadPose(root().getChild("left_arm").storePose());
+            if(root().hasChild("right_sleeve"))root().getChild("right_sleeve").loadPose(root().getChild("right_arm").storePose());
+            if(root().hasChild("hat"))root().getChild("hat").loadPose(root().getChild("head").storePose());
+        }
+    }
+    @Override public net.minecraft.client.gui.ComponentPath nextFocusPath(net.minecraft.client.gui.navigation.FocusNavigationEvent event) { return null; }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean doubleClick) { return false; }
+    @Override protected void updateWidgetNarration(NarrationElementOutput out) { out.add(NarratedElementType.TITLE,getMessage()); }
+}

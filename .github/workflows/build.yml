@@ -1,16 +1,18 @@
-name: Build Minecraft 26.3 mod
+name: Build and release MenuSalamoN
 on:
   push:
+    branches: [main]
     paths:
       - 'src/**'
       - 'build.gradle'
       - 'settings.gradle'
       - 'gradle/**'
+      - 'THIRD_PARTY.md'
       - '.github/workflows/build.yml'
   pull_request:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,7 +24,22 @@ jobs:
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
       - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Checksum
+        run: |
+          cd build/libs
+          sha256sum MenuSalamoN-26.3-2.0.0.jar > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: slamaon-menu-26.3
-          path: build/libs/slamaon-menu-26.3-1.0.0.jar
+          name: MenuSalamoN-26.3
+          path: |
+            build/libs/MenuSalamoN-26.3-2.0.0.jar
+            build/libs/SHA256SUMS.txt
+      - name: Publish final JAR
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view v2.0.0 >/dev/null 2>&1; then
+            gh release create v2.0.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.0.0 · Fabric 26.3' --notes-file docs/RELEASE.md
+          fi
+          gh release upload v2.0.0 build/libs/MenuSalamoN-26.3-2.0.0.jar build/libs/SHA256SUMS.txt --clobber

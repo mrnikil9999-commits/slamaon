@@ -12,13 +12,16 @@ import org.slf4j.LoggerFactory;
 public final class SlamaonClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("slamaon");
     public static Settings settings = new Settings();
+    public static volatile String accountNameOverride;
     private static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("slamaon-menu.json");
     public static class Settings {
         public boolean animations = true;
+        public boolean rotateSkin = true;
         public boolean parallax = true;
         public int particles = 2;
-        public int character = 0;
+        public String nickname = "";
+        public String skinName = "";
     }
     @Override public void onInitializeClient() {
         try {
@@ -28,8 +31,13 @@ public final class SlamaonClient implements ClientModInitializer {
             }
         } catch (Exception e) { LOG.warn("Cannot read menu settings; using defaults", e); }
         settings.particles = Math.clamp(settings.particles, 0, 2);
-        settings.character = Math.floorMod(settings.character, 3);
+        if(settings.skinName==null||(!settings.skinName.isBlank()&&!SkinLookup.valid(settings.skinName))) settings.skinName="";
+        if(settings.nickname==null) settings.nickname="";
+        settings.nickname=settings.nickname.strip().replaceAll("[\\p{Cntrl}§]", "");
+        if(settings.nickname.length()>16) settings.nickname=settings.nickname.substring(0,16);
     }
+    public static String accountName() { return accountNameOverride==null?net.minecraft.client.Minecraft.getInstance().getUser().getName():accountNameOverride; }
+    public static String displayName() { return settings.nickname.isBlank()?accountName():settings.nickname; }
     public static void save() {
         try { Files.createDirectories(CONFIG.getParent()); Files.writeString(CONFIG, JSON.toJson(settings)); }
         catch (Exception e) { LOG.warn("Cannot save menu settings", e); }
