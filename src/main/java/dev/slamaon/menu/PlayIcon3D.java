@@ -21,7 +21,7 @@ public final class PlayIcon3D {
         return new Model.Simple(LayerDefinition.create(mesh,1,1).bakeRoot(),RenderTypes::entityTranslucent);
     }
     public static void draw(GuiGraphicsExtractor g,int x,int y,int size,float hover) {
-        float turn=18+(float)Math.sin(MenuArt.time()*.8)*4+hover*9;
+        float turn=24+(float)Math.sin(MenuArt.time()*.8)*3+hover*5;
         g.skin(MODEL,MenuArt.WHITE,.97f*size/2.125f,-5,turn,-1.0625f,x,y,x+size,y+size);
     }
 }

@@ -21,18 +21,17 @@ public final class SakuraTitleScreen extends Screen {
         logoY=Math.max(15,(int)(height*(width<height?.20:.14)));badgeY=logoY+logoWidth*39/256;
         int badgeH=DesignerAtlas.badgeHeight(logoWidth);
         int nameY=badgeY+badgeH+3;
-        int playY=(int)(height*.67),playWidth=Math.min(228,(int)(width*.42));
+        int playY=(int)(height*.67),playWidth=Math.min(180,(int)(width*.38));
         int playH=Math.clamp((int)(height*.09),32,44),tabH=Math.clamp((int)(height*.074),27,44);
         int avatarH=Math.max(34,Math.min(135,Math.min((int)(height*.20),playY-nameY-34)));
         int nameW=Math.min(groupWidth-10,Math.max(88,(int)(MenuArt.width(SlamaonClient.displayName())*.82)+20));
         add(cx-nameW/2,nameY,nameW+24,20,SlamaonClient.displayName(),11,SakuraButton.Kind.NAME,()->minecraft.gui.setScreen(new NicknameScreen(this)))
             .setTooltip(Tooltip.create(Component.literal("Изменить ник")));
         addRenderableWidget(new AccountSkinWidget(cx-avatarH/2,playY-avatarH-8,avatarH,avatarH));
-        add(cx-playWidth/2,playY,playWidth,playH,"ИГРАТЬ",5,SakuraButton.Kind.PLAY,()->minecraft.gui.setScreen(new SelectWorldScreen(this)));
-        int gap=5,tw=(groupWidth-2*gap)/3,ty=playY+playH+7;
-        multiplayer(add(cx-groupWidth/2,ty,tw,tabH,"СЕТЕВАЯ ИГРА",6,SakuraButton.Kind.TAB,this::servers));
-        add(cx-groupWidth/2+tw+gap,ty,tw,tabH,"ГАРДЕРОБ",0,SakuraButton.Kind.TAB,()->minecraft.gui.setScreen(new MenuPage(this,0)));
-        add(cx-groupWidth/2+2*(tw+gap),ty,tw,tabH,"ОДИНОЧНАЯ ИГРА",8,SakuraButton.Kind.TAB,()->minecraft.gui.setScreen(new SelectWorldScreen(this)));
+        add(cx-playWidth/2,playY,playWidth,playH,"ИГРАТЬ",5,SakuraButton.Kind.PLAY,this::servers);
+        int gap=6,tw=(Math.min(280,groupWidth)-gap)/2,ty=playY+playH+7;
+        add(cx-tw-gap/2,ty,tw,tabH,"ГАРДЕРОБ",0,SakuraButton.Kind.TAB,()->minecraft.gui.setScreen(new MenuPage(this,0)));
+        add(cx+gap/2,ty,tw,tabH,"ОДИНОЧНАЯ ИГРА",8,SakuraButton.Kind.TAB,()->minecraft.gui.setScreen(new SelectWorldScreen(this)));
         int sw=Math.min(52,Math.max(36,width/10)),sh=Math.max(35,sw*4/5+5),sy=(int)(height*.37);
         add(4,sy,sw,sh,"МОДЫ",3,SakuraButton.Kind.SIDE,()->minecraft.gui.setScreen(new MenuPage(this,3)));
         add(4,sy+sh+5,sw,sh,"НАСТРОЙКИ",4,SakuraButton.Kind.SIDE,()->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options)));
@@ -47,7 +46,6 @@ public final class SakuraTitleScreen extends Screen {
         scene.draw(g,width,height,mx,my,false);
         MenuArt.logo(g,cx,logoY,logoWidth);DesignerAtlas.developer(g,cx,badgeY,logoWidth);
         super.extractRenderState(g,mx,my,delta);
-        MenuArt.text(g,"MenuSalamoN  •  Fabric 26.3",width-8-MenuArt.width("MenuSalamoN  •  Fabric 26.3")*.6f,height-12,.6f,0xffd0e7e9,false);
         float intro=SlamaonClient.settings.animations?Math.min(1,(System.nanoTime()-opened)/300_000_000f):1;
         if(intro<1) g.fill(0,0,width,height,((int)((1-intro)*115)<<24)|0x07121b);
     }

@@ -19,6 +19,7 @@ public final class AccountSkinWidget extends AbstractWidget {
     private final PreviewModel wide,slim;
     private final Supplier<PlayerSkin> skin;
     private float yaw=15,headX,headY;
+    private double spin;
     private long last;
     private final String requestedName;
     private java.util.concurrent.CompletableFuture<java.util.Optional<PlayerSkin>> namedSkin;
@@ -35,7 +36,7 @@ public final class AccountSkinWidget extends AbstractWidget {
         float blend=SlamaonClient.settings.animations?1-(float)Math.exp(-dt*5):1;
         float targetY=Math.clamp((mx-(getX()+width/2f))*.035f,-13,13);
         float targetX=Math.clamp((my-(getY()+height*.25f))*.025f,-9,9);
-        double spin=SlamaonClient.settings.animations&&SlamaonClient.settings.rotateSkin?MenuArt.time()*12:0;
+        if(SlamaonClient.settings.animations&&SlamaonClient.settings.rotateSkin)spin+=dt*12;
         yaw+=((float)(15+spin)+targetY-yaw)*blend;headY+=(targetY*.012f-headY)*blend;headX+=(targetX*.012f-headX)*blend;
         var value=skin.get();
         boolean explicit=!SlamaonClient.settings.skinName.isBlank();
@@ -45,6 +46,7 @@ public final class AccountSkinWidget extends AbstractWidget {
             var resolved=namedSkin.getNow(java.util.Optional.empty());
             if(resolved.isPresent())value=resolved.get();
         }
+        if(LocalSkin.current()!=null)value=LocalSkin.current();
         var model=value.model()==PlayerModelType.SLIM?slim:wide;
         double t=MenuArt.time();
         model.bob=SlamaonClient.settings.animations?(float)Math.toRadians(Math.cos(Math.toRadians(t*103.2))*2.865+2.865):.05f;

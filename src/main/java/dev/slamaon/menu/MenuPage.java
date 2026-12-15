@@ -29,10 +29,15 @@ public final class MenuPage extends Screen {
             addRenderableWidget(new AccountSkinWidget(width/2-skinH/2,y+43,skinH,skinH));
             button(bx,y+h-112,bw,"Скин: "+(SlamaonClient.settings.skinName.isBlank()?"аккаунт / автоматически":SlamaonClient.settings.skinName),()->minecraft.gui.setScreen(new SkinSourceScreen(this)));
             button(bx,y+h-85,bw,"Части скина",()->minecraft.gui.setScreen(new SkinCustomizationScreen(this,minecraft.options)));
-            button(bx,y+h-58,bw,"Изменить ник в меню",()->minecraft.gui.setScreen(new NicknameScreen(this)));
+            button(bx,y+h-58,bw,"Загрузить PNG-скин",()->minecraft.gui.setScreen(new LocalSkinScreen(this)));
         } else if(page==3) {
-            button(bx,y+h-112,(bw-5)/2,"Назад",()->offset=Math.max(0,offset-rows()));
-            button(bx+(bw+5)/2,y+h-112,(bw-5)/2,"Далее",()->offset=Math.min(Math.max(0,mods.size()-rows()),offset+rows()));
+            for(int i=0;i<rows()&&i+offset<mods.size();i++){
+                var mod=mods.get(i+offset);String label=mod.getMetadata().getName();
+                button(bx,y+44+i*24,bw,label,()->ModSettings.open(this,mod));
+            }
+
+            button(bx,y+h-112,(bw-5)/2,"Назад",()->{offset=Math.max(0,offset-rows());rebuildWidgets();});
+            button(bx+(bw+5)/2,y+h-112,(bw-5)/2,"Далее",()->{offset=Math.min(Math.max(0,mods.size()-rows()),offset+rows());rebuildWidgets();});
             button(bx,y+h-58,bw,"Анимации меню",()->minecraft.gui.setScreen(new MenuPage(this,4)));
         } else {
             button(bx,y+50,bw,(VideoBackground.isConfigured()?"Видео и анимации: ":"Анимации: ")+on(SlamaonClient.settings.animations),()->{SlamaonClient.settings.animations=!SlamaonClient.settings.animations;saveRefresh();});
@@ -45,7 +50,7 @@ public final class MenuPage extends Screen {
         }
         button(bx,y+h-31,bw,"Вернуться",this::onClose);
     }
-    private int rows() { return Math.max(1,(h-160)/16); }
+    private int rows() { return Math.max(1,(h-160)/24); }
     private String on(boolean value) { return value?"включены":"выключены"; }
     private void saveRefresh() { SlamaonClient.save();rebuildWidgets(); }
     private void button(int bx,int by,int bw,String label,Runnable action) { addRenderableWidget(new SakuraButton(bx,by,bw,23,label,-1,SakuraButton.Kind.SMALL,action)); }
@@ -56,11 +61,6 @@ public final class MenuPage extends Screen {
         MenuArt.text(g,getTitle().getString(),x+43,y+16,1.1f,0xfff4f4f4,false);
         g.horizontalLine(x+12,x+w-13,y+37,0xff465752);
         if(page==3) {
-            for(int i=0;i<rows()&&i+offset<mods.size();i++) {
-                var m=mods.get(i+offset).getMetadata();String line=m.getName()+"  "+m.getVersion().getFriendlyString();
-                while(MenuArt.width(line)*.8f>w-34&&line.length()>4) line=line.substring(0,line.length()-4)+"...";
-                MenuArt.text(g,line,x+16,y+49+i*16,.8f,0xffdde6e1,false);
-            }
             MenuArt.text(g,(offset+1)+"–"+Math.min(mods.size(),offset+rows())+" / "+mods.size(),width/2,y+h-80,.8f,0xffacbdb6,true);
         } else if(page==4) {
             if(VideoBackground.isConfigured())MenuArt.text(g,"Зацикленный видеофон",width/2,y+124,.85f,0xffc7dccb,true);

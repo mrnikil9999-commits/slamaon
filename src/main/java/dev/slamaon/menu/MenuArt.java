@@ -24,7 +24,7 @@ public final class MenuArt {
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath("slamaon", "textures/gui/" + name + ".png"); }
     public static void registerEarlyTextures(TextureManager manager) {
         // Classpath loading is deliberate: this also works before the first resource reload finishes.
-        java.util.List<Identifier> textures=new java.util.ArrayList<>(java.util.List.of(BACKGROUND, LOADING, DESIGNER, WHITE));
+        java.util.List<Identifier> textures=new java.util.ArrayList<>(java.util.List.of(BACKGROUND, LOADING, DESIGNER, WHITE, LOGO));
         for(String name:BedrockAssets.SIZES.keySet()) textures.add(BedrockAssets.id(name));
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {
@@ -79,5 +79,10 @@ public final class MenuArt {
     }
     public static void logo(GuiGraphicsExtractor g, int cx, int y, int width) {
         image(g,LOGO,cx-width/2,y,width,width*44/256);
+        int left=cx-width/2;
+        for(int i=0;i<19;i++){int sx=left+i*width/19,sw=Math.max(2,width/24);
+            g.fill(sx,y+1,sx+sw,y+3,0xffedfaff);
+            if(i%3==0)g.fill(sx+sw-2,y+3,sx+sw,y+6,0xffb8e3f7);
+        }
     }
 }

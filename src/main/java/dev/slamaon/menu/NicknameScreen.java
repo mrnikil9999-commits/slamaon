@@ -15,17 +15,13 @@ public final class NicknameScreen extends Screen {
     @Override protected void init() {
         w=Math.min(310,width-30);x=(width-w)/2;y=(height-220)/2;
         field=addRenderableWidget(new EditBox(font,x+16,y+64,w-32,24,Component.literal("Ник в меню")));
-        field.setMaxLength(16);field.setValue(SlamaonClient.displayName());
+        field.setMaxLength(16);field.setHint(MenuArt.component("Введите ник"));field.setValue(SlamaonClient.displayName());
         field.addFormatter((value,start)->MenuArt.component(value).getVisualOrderText());
         save=addRenderableWidget(new SakuraButton(x+16,y+112,w-32,23,"Сохранить ник меню",-1,SakuraButton.Kind.SMALL,()->{
             SlamaonClient.settings.nickname=field.getValue().strip();SlamaonClient.save();onClose();
         }));
         field.setResponder(value->save.active=valid(value));save.active=valid(field.getValue());
-        addRenderableWidget(new SakuraButton(x+16,y+141,w-32,23,"Изменить ник Minecraft",-1,SakuraButton.Kind.SMALL,()->minecraft.gui.setScreen(new OfficialNameScreen(parent))));
-        addRenderableWidget(new SakuraButton(x+16,y+170,(w-37)/2,23,"Как в аккаунте",-1,SakuraButton.Kind.SMALL,()->{
-            SlamaonClient.settings.nickname="";SlamaonClient.save();onClose();
-        }));
-        addRenderableWidget(new SakuraButton(x+21+(w-37)/2,y+170,(w-37)/2,23,"Отмена",-1,SakuraButton.Kind.SMALL,this::onClose));
+        addRenderableWidget(new SakuraButton(x+16,y+146,w-32,23,"Отмена",-1,SakuraButton.Kind.SMALL,this::onClose));
         setInitialFocus(field);
     }
     private boolean valid(String text) { return !text.strip().isEmpty()&&text.codePoints().noneMatch(c->Character.isISOControl(c)||c==0xA7); }

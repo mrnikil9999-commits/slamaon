@@ -10,6 +10,7 @@ public final class SakuraButton extends AbstractButton {
     private final Kind kind;
     private final int icon;
     private final Runnable action;
+    public net.minecraft.client.gui.components.Button delegate;
     private float hover;
     private long last;
     private double pressedUntil;
@@ -17,8 +18,10 @@ public final class SakuraButton extends AbstractButton {
     public SakuraButton(int x,int y,int w,int h,String label,int icon,Kind kind,Runnable action) {
         super(x,y,w,h,MenuArt.component(label));this.kind=kind;this.icon=icon;this.action=action;
     }
-    @Override public void onPress(InputWithModifiers input) { pressedUntil=System.nanoTime()/1e9+.12;action.run(); }
+    @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager){manager.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK,1.05f));}
+    @Override public void onPress(InputWithModifiers input) { pressedUntil=System.nanoTime()/1e9+.12;if(delegate!=null)delegate.onPress(input);else action.run(); }
     @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float delta) {
+        if(delegate!=null){active=delegate.active;visible=delegate.visible;}
         long now=System.nanoTime();float dt=last==0?.016f:Math.min(.1f,(now-last)/1e9f);last=now;
         float target=isHoveredOrFocused()&&active?1:0;
         hover=SlamaonClient.settings.animations?hover+(target-hover)*(1-(float)Math.exp(-dt*13)):target;
@@ -52,7 +55,7 @@ public final class SakuraButton extends AbstractButton {
         } else if(kind==Kind.PLAY) {
             DesignerAtlas.draw(g,DesignerAtlas.Card.PLAY,x,y,w,h,alpha);
             float scale=Math.min(1.4f,(w*.65f)/Math.max(1,MenuArt.width(getMessage().getString())));
-            int tw=Math.round(MenuArt.width(getMessage().getString())*scale),is=Math.max(16,(int)(h*.65));
+            int tw=Math.round(MenuArt.width(getMessage().getString())*scale),is=Math.max(14,(int)(h*.52));
             int left=x+(w-tw-is-7)/2;
             int ix=Math.round(x+w/2f+(left-x-w/2f)*size);
             int iy=Math.round(y+h/2f-(pressed?-1.5f:eased*1.2f)+((h-is)/2f-h/2f)*size);
@@ -72,7 +75,8 @@ public final class SakuraButton extends AbstractButton {
         } else {
             var card=kind==Kind.SERVER?DesignerAtlas.Card.SERVER:DesignerAtlas.Card.UPDATES;
             DesignerAtlas.draw(g,card,x,y,w,h,alpha);
-            float scale=Math.min(kind==Kind.UPDATE?.85f:1f,(w-12f)/Math.max(1,MenuArt.width(getMessage().getString())));
+            if(delegate!=null)MenuArt.icon(g,6,x+5,y+5,Math.max(8,h-10));
+            float scale=Math.min(kind==Kind.UPDATE?.85f:1f,(w-(delegate!=null?34f:12f))/Math.max(1,MenuArt.width(getMessage().getString())));
             MenuArt.text(g,getMessage().getString(),x+w/2f,y+(h-8*scale)/2,scale,MenuArt.fade(active?0xffeff8f6:0xff99a8ad,alpha),true);
         }
         if(eased>.01&&kind!=Kind.NAME) g.outline(x+1,y+1,w-2,h-2,MenuArt.fade(0xfff5e6ae,eased*.8f));
