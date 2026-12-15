@@ -1,0 +1,1 @@
+{"required":true,"package":"dev.slamaon.menu.mixin","compatibilityLevel":"JAVA_25","client":["TitleScreenMixin","LoadingOverlayMixin"],"injectors":{"defaultRequire":1}}
