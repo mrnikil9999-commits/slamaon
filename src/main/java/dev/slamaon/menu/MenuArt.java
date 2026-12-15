@@ -13,6 +13,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
 
 public final class MenuArt {
     public static volatile int backgroundWidth=1672,backgroundHeight=941;
@@ -20,18 +22,24 @@ public final class MenuArt {
     public static final Identifier DESIGNER = id("designer_atlas");
     public static final Identifier WHITE = id("white");
     public static final Identifier LOADING = id("loading");
+
+    // Keep the vanilla identifier: the active ResourceManager (including resource packs)
+    // owns this texture. Do not register it as a mod-owned SimpleTexture.
     public static final Identifier LOGO = Identifier.withDefaultNamespace("textures/gui/title/minecraft.png");
+
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath("slamaon", "textures/gui/" + name + ".png"); }
+
     public static void registerEarlyTextures(TextureManager manager) {
-        // Classpath loading is deliberate: this also works before the first resource reload finishes.
-        java.util.List<Identifier> textures=new java.util.ArrayList<>(java.util.List.of(BACKGROUND, LOADING, DESIGNER, WHITE, LOGO));
+        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE));
         for(String name:BedrockAssets.SIZES.keySet()) textures.add(BedrockAssets.id(name));
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {
                 @Override public TextureContents loadContents(ResourceManager resources) throws IOException {
-                    String path = "/assets/" + id.getNamespace() + "/" + id.getPath();
-                    try (InputStream stream = MenuArt.class.getResourceAsStream(path)) {
-                        if (stream == null) throw new IOException("Missing menu artwork: " + path);
+                    // Resolve through Minecraft's resource stack so resource packs can override
+                    // the mod's GUI artwork without depending on the mod class loader.
+                    var resource=resources.getResource(id)
+                        .orElseThrow(() -> new IOException("Missing menu artwork: " + id));
+                    try (InputStream stream=resource.open()) {
                         NativeImage image=NativeImage.read(stream);
                         if(id.equals(BACKGROUND)){backgroundWidth=image.getWidth();backgroundHeight=image.getHeight();}
                         return new TextureContents(image,null);
@@ -40,6 +48,7 @@ public final class MenuArt {
             });
         }
     }
+
     private static long lastClock=System.nanoTime();
     private static double clock;
     public static synchronized double time() {
@@ -78,11 +87,23 @@ public final class MenuArt {
         g.verticalLine(x + w - 1, y + 1, y + h - 2, edge);
     }
     public static void logo(GuiGraphicsExtractor g, int cx, int y, int width) {
-        image(g,LOGO,cx-width/2,y,width,width*44/256);
+        int height=width*44/256;
         int left=cx-width/2;
-        for(int i=0;i<19;i++){int sx=left+i*width/19,sw=Math.max(2,width/24);
-            g.fill(sx,y+1,sx+sw,y+3,0xffedfaff);
-            if(i%3==0)g.fill(sx+sw-2,y+3,sx+sw,y+6,0xffb8e3f7);
+        image(g,LOGO,left,y,width,height);
+
+        // A crisp snow cap and short icicles sit on the vanilla logo without replacing
+        // its texture, preserving the original art and resource-pack compatibility.
+        for(int i=0;i<23;i++) {
+            int sx=left+3+i* Math.max(1,(width-8)/23);
+            int sw=Math.max(2,width/27);
+            int capY=y+1+(i%4==0?0:i%3==0?2:1);
+            g.fill(sx,capY,sx+sw,capY+2,0xfff7fcff);
+            if(sw>3)g.fill(sx+1,capY+2,sx+sw-1,capY+4,0xffd9efff);
+            if(i%4==1) {
+                int drop=2+(i%3);
+                g.fill(sx+sw-2,capY+3,sx+sw,capY+3+drop,0xffc5e8fb);
+            }
         }
+        g.horizontalLine(left+width/12,left+width-width/12,y+height-2,0x88d7f0ff);
     }
 }
