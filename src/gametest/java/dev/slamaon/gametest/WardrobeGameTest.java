@@ -5,6 +5,7 @@ import dev.slamaon.menu.CosmeticCatalog;
 import dev.slamaon.menu.CosmeticCatalog.Slot;
 import dev.slamaon.menu.LocalSkin;
 import dev.slamaon.menu.LocalSkinScreen;
+import dev.slamaon.menu.MenuArt;
 import dev.slamaon.menu.SakuraTitleScreen;
 import dev.slamaon.menu.WardrobeOutfit;
 import dev.slamaon.menu.WardrobeScreen;
@@ -38,6 +39,7 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             "The tested mod must originate from the packaged JAR: " + origin.getPaths());
         context.waitForScreen(SakuraTitleScreen.class);
         context.takeScreenshot("winter-title");
+        checkResourceReload(context);
         press(context, "ГАРДЕРОБ");
         context.waitForScreen(WardrobeScreen.class);
         for (Slot slot : Slot.values()) {
@@ -102,6 +104,56 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             button.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
         });
         context.waitTick();
+    }
+
+    private static void checkResourceReload(ClientGameTestContext context) {
+        String packId = "file/slamaon-reload-test";
+        try {
+            Path pack = Path.of("resourcepacks", "slamaon-reload-test");
+            Path logo = pack.resolve("assets/minecraft/textures/gui/title/minecraft.png");
+            Files.createDirectories(logo.getParent());
+            Files.writeString(pack.resolve("pack.mcmeta"),
+                """
+                {"pack":{"description":"Slamaon logo reload test","min_format":71,"max_format":2048}}
+                """);
+            var image = new BufferedImage(256, 64, BufferedImage.TYPE_INT_ARGB);
+            var graphics = image.createGraphics();
+            try {
+                graphics.setColor(new java.awt.Color(0x24b8e3));
+                graphics.fillRect(0, 0, 256, 64);
+            } finally {
+                graphics.dispose();
+            }
+            require(ImageIO.write(image, "PNG", logo.toFile()), "PNG encoder was unavailable");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+
+        var originalPacks = context.computeOnClient(client -> List.copyOf(client.getResourcePackRepository().getSelectedIds()));
+        var reload = context.computeOnClient(client -> {
+            var packs = client.getResourcePackRepository();
+            packs.reload();
+            var selected = new java.util.ArrayList<>(originalPacks);
+            selected.add(packId);
+            packs.setSelected(selected);
+            require(packs.getSelectedIds().contains(packId), "The test resource pack was not selected");
+            return client.reloadResourcePacks();
+        });
+        context.waitFor(client -> reload.isDone(), 800);
+        reload.join();
+        context.waitFor(client -> client.gui.overlay() == null, 800);
+        require(context.computeOnClient(client -> MenuArt.textureReady(MenuArt.LOGO) &&
+            client.getResourceManager().getResource(MenuArt.LOGO).orElseThrow().sourcePackId().equals(packId)),
+            "The replacement logo was not ready after reload");
+        context.takeScreenshot("winter-logo-with-resource-pack");
+
+        var reset = context.computeOnClient(client -> {
+            client.getResourcePackRepository().setSelected(originalPacks);
+            return client.reloadResourcePacks();
+        });
+        context.waitFor(client -> reset.isDone(), 800);
+        reset.join();
+        context.waitFor(client -> client.gui.overlay() == null && MenuArt.textureReady(MenuArt.LOGO), 800);
     }
 
     private static Path writeSkin() {

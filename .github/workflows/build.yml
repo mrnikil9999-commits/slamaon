@@ -47,9 +47,17 @@ jobs:
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
-          if ! xvfb-run -a ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
+          if ! timeout --kill-after=15s 3m xvfb-run -a ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
              ! grep -F 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
             cat wardrobe-test.log
+            if [ -f .gradle/loom-cache/argFiles/runClientGameTest ]; then
+              client_classpath=$(sed -n '2p' .gradle/loom-cache/argFiles/runClientGameTest | tr -d '"')
+              renderer_api=$(javap -p -classpath "$client_classpath" net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer 2>/dev/null || true)
+              if [ -n "$renderer_api" ]; then
+                renderer_api=${renderer_api//%/%25}
+                printf '::notice title=Minecraft 26.3 hand renderer::%s\n' "${renderer_api//$'\n'/%0A}"
+              fi
+            fi
             details=$(tail -100 wardrobe-test.log)
             details=${details//%/%25}
             details=${details//$'\n'/%0A}

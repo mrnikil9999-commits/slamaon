@@ -2,7 +2,6 @@ package dev.slamaon.menu.mixin;
 
 import dev.slamaon.menu.MenuArt;
 import dev.slamaon.menu.SakuraScene;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.LoadingOverlay;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -18,7 +17,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LoadingOverlay.class)
 public abstract class LoadingOverlayMixin {
-    @Shadow @Final private Minecraft minecraft;
     @Shadow @Final private ReloadInstance reload;
     @Shadow private float currentProgress;
     @Shadow private long fadeOutStart;
