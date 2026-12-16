@@ -46,22 +46,43 @@ jobs:
         timeout-minutes: 8
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          ALSOFT_DRIVERS: 'null'
         run: |
-          if ! timeout --kill-after=15s 3m xvfb-run -a ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/slamaon-runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          if ! timeout --signal=QUIT --kill-after=15s 100s xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX -noreset' ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
              ! grep -F 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
             cat wardrobe-test.log
-            if [ -f .gradle/loom-cache/argFiles/runClientGameTest ]; then
-              client_classpath=$(sed -n '2p' .gradle/loom-cache/argFiles/runClientGameTest | tr -d '"')
-              renderer_api=$(javap -p -classpath "$client_classpath" net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer 2>/dev/null || true)
-              if [ -n "$renderer_api" ]; then
-                renderer_api=${renderer_api//%/%25}
-                printf '::notice title=Minecraft 26.3 hand renderer::%s\n' "${renderer_api//$'\n'/%0A}"
-              fi
+            client_jar=$(find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' -print 2>/dev/null |
+              while read -r candidate; do
+                if jar tf "$candidate" | grep -Fx 'net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.class' >/dev/null; then
+                  printf '%s\n' "$candidate"
+                  break
+                fi
+              done)
+            if [ -n "$client_jar" ]; then
+              javap -p -classpath "$client_jar" net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer > hand-renderer.log
             fi
-            details=$(tail -100 wardrobe-test.log)
-            details=${details//%/%25}
-            details=${details//$'\n'/%0A}
-            printf '::error title=Minecraft wardrobe test failed::%s\n' "$details"
+            python3 - <<'PYTHON'
+          from pathlib import Path
+
+          def annotate(title, content):
+              for start in range(0, len(content), 2700):
+                  chunk = content[start:start+2700].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f'::error title={title}::{chunk}')
+
+          log = Path('wardrobe-test.log').read_text(errors='replace')
+          runtime = Path('build/run/clientGameTest/logs/latest.log')
+          if runtime.is_file():
+              annotate('Minecraft log', runtime.read_text(errors='replace')[-8100:])
+          else:
+              annotate('Gradle launch log', log[-5400:])
+          renderer = Path('hand-renderer.log')
+          if renderer.is_file():
+              annotate('Minecraft 26.3 hand renderer', renderer.read_text(errors='replace'))
+          PYTHON
             {
               echo '### Minecraft wardrobe test failed'
               echo '```text'
