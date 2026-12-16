@@ -143,6 +143,25 @@ def main(source, output):
     entries, licenses, notes, registries, sources = [], [], [], [], {}
     with zipfile.ZipFile(source) as archive:
         collect(archive, "", [MAX_TOTAL_NESTED], entries, licenses, notes, registries, sources)
+    with zipfile.ZipFile(source) as archive:
+        for entry in archive.infolist():
+            if entry.filename.endswith(("BuiltinCosmeticsPath.java", "CosmeticFileLoader.java")):
+                body = archive.read(entry).decode("utf-8", "replace")
+                for i in range(0, min(len(body), 16000), 2400):
+                    chunk = body[i:i+2400].replace("%", "%25").replace("\n", "%0A").replace("\r", "%0D")
+                    print(f"::notice title=Loader source {PurePosixPath(entry.filename).name} {i}::{chunk}")
+        for name, _, _, items in registries:
+            model_ids = {item["model"] for item in items if isinstance(item.get("model"), str)}
+            all_names = [member.filename.replace("\\", "/") for member in archive.infolist() if not member.is_dir()]
+            found = []
+            missing = []
+            for model in sorted(model_ids):
+                normalized = model.replace(":", "/").lstrip("/")
+                candidates = [file for file in all_names if file.endswith("/" + normalized)
+                    or file.endswith("/" + normalized + ".json") or file.endswith("/" + normalized + ".zm3d")]
+                (found if candidates else missing).append(model)
+            print(f"::notice title=Registry model availability::{len(items)} records, {len(model_ids)} unique model references, {len(found)} matching archive paths, {len(missing)} unmatched. Sample references: {', '.join(missing[:8])[:1000]}")
+            notes.append(f"Registry contains {len(model_ids)} unique model references. Direct suffix lookup matched {len(found)} archive paths. Unmatched {len(missing)}.")
     relevant = [(name, suffix, size) for name, suffix, size, matched in entries if matched]
     counts = Counter(suffix for _, suffix, _ in relevant)
     print(f"::notice title=Cosmetic source inventory::{len(entries)} entries scanned; {len(relevant)} wardrobe-related paths; "
