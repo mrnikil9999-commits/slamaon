@@ -35,13 +35,6 @@ jobs:
               tail -140 gradle-build.log
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            find .gradle "$HOME/.gradle/caches/fabric-loom" -type f -name '*.jar' -print0 2>/dev/null |
-              while IFS= read -r -d '' archive; do
-                paths=$(jar tf "$archive" | grep -E 'renderer.*/[^/]*(Hand|FirstPerson|Held)[^/]*\.class$' || true)
-                if [ -n "$paths" ]; then
-                  printf '::notice title=Minecraft hand renderers::%s\n' "${paths//$'\n'/%0A}"
-                fi
-              done || true
             details=$(tail -140 gradle-build.log)
             details=${details//%/%25}
             details=${details//$'\n'/%0A}
