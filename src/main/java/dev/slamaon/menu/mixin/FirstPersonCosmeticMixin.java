@@ -5,7 +5,7 @@ import dev.slamaon.menu.CosmeticCatalog;
 import dev.slamaon.menu.CosmeticModel;
 import dev.slamaon.menu.WardrobeOutfit;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.item.ItemInHandRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;

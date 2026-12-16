@@ -29,7 +29,7 @@ public final class CosmeticModel extends Model.Simple {
     private float headPitch, headYaw, armSwing;
 
     private CosmeticModel(Cosmetic item, boolean preview) {
-        super(bake(item), RenderTypes::entityCutoutNoCull);
+        super(bake(item), RenderTypes::entityTranslucent);
         this.item = item;
         this.preview = preview;
         texture = Identifier.fromNamespaceAndPath("slamaon", "textures/cosmetics/" + item.id() + ".png");
@@ -51,7 +51,7 @@ public final class CosmeticModel extends Model.Simple {
 
     public static void submit(Cosmetic item, PoseStack pose, SubmitNodeCollector collector, int light, int outline) {
         CosmeticModel model = WORLD.computeIfAbsent(item, key -> new CosmeticModel(key, false));
-        collector.submitModel(model, Unit.INSTANCE, pose, RenderTypes.entityCutoutNoCull(model.texture),
+        collector.submitModel(model, Unit.INSTANCE, pose, RenderTypes.entityTranslucent(model.texture),
             light, OverlayTexture.NO_OVERLAY, outline);
     }
 

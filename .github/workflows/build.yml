@@ -29,6 +29,19 @@ jobs:
           chmod +x gradlew
           if ! ./gradlew clean build --no-daemon > gradle-build.log 2>&1; then
             cat gradle-build.log
+            {
+              echo '### Gradle build failed'
+              echo '```text'
+              tail -140 gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            find .gradle "$HOME/.gradle/caches/fabric-loom" -type f -name '*26.3*.jar' -print0 2>/dev/null |
+              while IFS= read -r -d '' archive; do
+                paths=$(jar tf "$archive" | grep -E '/[^/]*(HandRenderer|HandItemRenderer|HeldItemRenderer)[^/]*\.class$' || true)
+                if [ -n "$paths" ]; then
+                  printf '::notice title=Minecraft hand renderers::%s\n' "${paths//$'\n'/%0A}"
+                fi
+              done || true
             details=$(tail -140 gradle-build.log)
             details=${details//%/%25}
             details=${details//$'\n'/%0A}
