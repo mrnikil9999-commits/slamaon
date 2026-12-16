@@ -42,6 +42,27 @@ jobs:
             exit 1
           fi
           cat gradle-build.log
+      - name: Minecraft 26.3 wardrobe game test
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          if ! xvfb-run -a ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
+             ! grep -Fx 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
+            cat wardrobe-test.log
+            details=$(tail -100 wardrobe-test.log)
+            details=${details//%/%25}
+            details=${details//$'\n'/%0A}
+            printf '::error title=Minecraft wardrobe test failed::%s\n' "$details"
+            {
+              echo '### Minecraft wardrobe test failed'
+              echo '```text'
+              tail -100 wardrobe-test.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Minecraft 26.3 passed: packaged JAR, wardrobe cards, PNG skin, third-person outfit and first-person sword.' >> "$GITHUB_STEP_SUMMARY"
       - name: Checksum
         run: |
           cd build/libs

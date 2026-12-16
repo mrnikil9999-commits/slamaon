@@ -1,0 +1,126 @@
+package dev.slamaon.gametest;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.slamaon.menu.CosmeticCatalog;
+import dev.slamaon.menu.CosmeticCatalog.Slot;
+import dev.slamaon.menu.LocalSkin;
+import dev.slamaon.menu.LocalSkinScreen;
+import dev.slamaon.menu.SakuraTitleScreen;
+import dev.slamaon.menu.WardrobeOutfit;
+import dev.slamaon.menu.WardrobeScreen;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.world.item.Items;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.List;
+
+public final class WardrobeGameTest implements FabricClientGameTest {
+    static final EnumSet<Slot> rendered = EnumSet.noneOf(Slot.class);
+
+    @Override public void runTest(ClientGameTestContext context) {
+        var origin = FabricLoader.getInstance().getModContainer("slamaon").orElseThrow().getOrigin();
+        require(FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT &&
+            origin.getPaths().stream().anyMatch(path -> path.getFileName().toString().matches("MenuSalamoN-.+\\.jar")),
+            "The tested mod must originate from the packaged JAR: " + origin.getPaths());
+        context.waitForScreen(SakuraTitleScreen.class);
+        context.takeScreenshot("winter-title");
+        press(context, "ГАРДЕРОБ");
+        context.waitForScreen(WardrobeScreen.class);
+        for (Slot slot : Slot.values()) {
+            var item = CosmeticCatalog.forSlot(slot).getFirst();
+            press(context, slot.label);
+            press(context, item.label());
+            require(context.computeOnClient(client -> WardrobeOutfit.get(slot) == item),
+                "Selecting a card did not equip " + item.id());
+        }
+        context.takeScreenshot("wardrobe-outfit");
+        context.getInput().resizeWindow(540, 360);
+        context.waitTick();
+        press(context, "Скин");
+        press(context, "Загрузить PNG");
+        context.waitForScreen(LocalSkinScreen.class);
+        Path file = writeSkin();
+        context.runOnClient(client -> ((LocalSkinScreen) client.gui.screen()).onFilesDrop(List.of(file)));
+        context.waitForScreen(WardrobeScreen.class);
+        require(context.computeOnClient(client -> LocalSkin.current() != null),
+            "PNG import did not set a local skin");
+        context.takeScreenshot("wardrobe-local-skin");
+        press(context, "Готово");
+
+        try (var world = context.worldBuilder().create()) {
+            world.getConnection().waitForChunksRender();
+            require(context.computeOnClient(client -> client.player.getSkin().body().texturePath()
+                .equals(LocalSkin.current().body().texturePath())), "The local skin was not used in the world");
+
+            context.runOnClient(client -> {
+                rendered.clear();
+                client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+            });
+            context.waitFor(client -> rendered.containsAll(EnumSet.allOf(Slot.class)));
+            context.takeScreenshot("outfit-third-person");
+
+            world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:iron_sword");
+            context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_SWORD));
+            context.runOnClient(client -> {
+                rendered.clear();
+                client.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+            context.waitFor(client -> rendered.contains(Slot.SWORD));
+            context.takeScreenshot("sword-first-person");
+            context.runOnClient(client -> require(!rendered.contains(Slot.HAT) && !rendered.contains(Slot.WINGS),
+                "Head and back accessories were rendered in first person"));
+        }
+
+        // Fabric's test runner requires the vanilla screen during its final cleanup.
+        context.runOnClient(client -> ((TitleScreenCleanup) (Object) client.gui).setVanillaScreenForGameTest(new TitleScreen()));
+        System.out.println("SLAMAON_GAME_TEST_PASSED");
+    }
+
+    private static void press(ClientGameTestContext context, String label) {
+        context.runOnClient(client -> {
+            var button = client.gui.screen().children().stream()
+                .filter(child -> child instanceof AbstractButton candidate && candidate.active &&
+                    candidate.getMessage().getString().equals(label))
+                .map(AbstractButton.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing or inactive button: " + label));
+            button.playDownSound(client.getSoundManager());
+            button.onPress(new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, 0));
+        });
+        context.waitTick();
+    }
+
+    private static Path writeSkin() {
+        try {
+            var image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < 64; y++) {
+                for (int x = 0; x < 64; x++) {
+                    image.setRGB(x, y, ((x / 8 + y / 8) % 2 == 0) ? 0xff29dbe6 : 0xff9842c7);
+                }
+            }
+            Path file = Files.createTempFile("wardrobe-test-", ".png");
+            file.toFile().deleteOnExit();
+            require(ImageIO.write(image, "PNG", file.toFile()), "PNG encoder was unavailable");
+            return file;
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static void require(boolean passed, String message) {
+        if (!passed) throw new AssertionError(message);
+    }
+}
