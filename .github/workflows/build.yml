@@ -27,19 +27,40 @@ jobs:
       - name: Checksum
         run: |
           cd build/libs
-          sha256sum MenuSalamoN-26.3-2.1.0.jar > SHA256SUMS.txt
-      - uses: actions/upload-artifact@v4
+          sha256sum MenuSalamoN-26.3-2.1.1.jar > SHA256SUMS.txt
+      - name: Upload build artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        timeout-minutes: 5
+        continue-on-error: true
         with:
-          name: MenuSalamoN-26.3
+          name: MenuSalamoN-26.3-2.1.1
           path: |
-            build/libs/MenuSalamoN-26.3-2.1.0.jar
+            build/libs/MenuSalamoN-26.3-2.1.1.jar
             build/libs/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+      - name: Publish fallback JAR release
+        if: steps.upload.outcome == 'failure' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ci-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" \
+            build/libs/MenuSalamoN-26.3-2.1.1.jar \
+            build/libs/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "MenuSalamoN CI build ${GITHUB_RUN_NUMBER}" \
+            --notes "Fallback download: the Actions artifact service failed to finalize the archive." \
+            --prerelease
+          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.1.1.jar"
       - name: Publish final JAR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v2.1.0 >/dev/null 2>&1; then
-            gh release create v2.1.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.1.0 · Fabric 26.3' --notes-file docs/RELEASE.md
+          if ! gh release view v2.1.1 >/dev/null 2>&1; then
+            gh release create v2.1.1 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.1.1 · Fabric 26.3' --notes-file docs/RELEASE.md
           fi
-          gh release upload v2.1.0 build/libs/MenuSalamoN-26.3-2.1.0.jar build/libs/SHA256SUMS.txt --clobber
+          gh release upload v2.1.1 build/libs/MenuSalamoN-26.3-2.1.1.jar build/libs/SHA256SUMS.txt --clobber
