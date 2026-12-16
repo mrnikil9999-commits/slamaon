@@ -49,6 +49,8 @@ public final class SakuraScene {
             g.pose().popMatrix();
         }
         int count=SlamaonClient.settings.particles==2?96:SlamaonClient.settings.particles==1?36:0;
+        var petalTexture = BedrockAssets.id("cherry_petal_atlas");
+        if (!MenuArt.textureReady(petalTexture)) count = 0;
         for(int i=0;i<count;i++) {
             int layer=i%3;float depth=layer==0?.65f:layer==1?1.1f:1.75f;
             float px=(float)(wrap(X[i]+t*.006*SPEED[i]+Math.sin(t*.48+PHASE[i])*.035)*(w+36))-18;
@@ -63,7 +65,7 @@ public final class SakuraScene {
             g.pose().rotate((float)(PHASE[i]+t*(i%2==0?.34:-.29)));
             g.pose().scale(.3f+(float)Math.abs(Math.cos(t*.8+PHASE[i]))*.7f,1);
             int tile=i%12;
-            g.blit(RenderPipelines.GUI_TEXTURED,BedrockAssets.id("cherry_petal_atlas"),0,0,(tile%4)*3,(tile/4)*3,(int)Math.ceil(size),(int)Math.ceil(size),3,3,12,9,MenuArt.fade(0xffffffff,a));
+            g.blit(RenderPipelines.GUI_TEXTURED,petalTexture,0,0,(tile%4)*3,(tile/4)*3,(int)Math.ceil(size),(int)Math.ceil(size),3,3,12,9,MenuArt.fade(0xffffffff,a));
             g.pose().popMatrix();
         }
         // Water glints travel at a slower speed than the airborne particles.

@@ -14,6 +14,7 @@ public final class DesignerAtlas {
         Card(int x,int y,int w,int h) {this.x=x;this.y=y;this.w=w;this.h=h;}
     }
     public static void draw(GuiGraphicsExtractor g,Card c,int x,int y,int w,int h,float alpha) {
+        if (!MenuArt.textureReady(MenuArt.DESIGNER)) return;
         g.blit(RenderPipelines.GUI_TEXTURED,MenuArt.DESIGNER,x,y,c.x,c.y,w,h,c.w,c.h,1536,1024,MenuArt.fade(0xffffffff,alpha));
     }
     public static int badgeWidth(int logoWidth) { return Math.round(logoWidth*.72f); }

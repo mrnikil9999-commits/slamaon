@@ -25,7 +25,8 @@ public final class SkinLookup {
     private static final Map<String,CompletableFuture<Optional<PlayerSkin>>> CACHE=new LinkedHashMap<>(){
         @Override protected boolean removeEldestEntry(Map.Entry<String,CompletableFuture<Optional<PlayerSkin>>> e){return size()>64;}
     };
-    public static boolean valid(String name){return name.matches("[A-Za-z0-9_]{3,16}");}
+    private static final java.util.regex.Pattern NAME = java.util.regex.Pattern.compile("[A-Za-z0-9_]{3,16}");
+    public static boolean valid(String name){return name != null && NAME.matcher(name).matches();}
     public static synchronized CompletableFuture<Optional<PlayerSkin>> load(String name,boolean refresh) {
         if(!valid(name))return CompletableFuture.completedFuture(Optional.empty());
         String key=name.toLowerCase(Locale.ROOT);if(refresh)CACHE.remove(key);

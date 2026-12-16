@@ -9,7 +9,14 @@
     "MenuBackgroundMixin",
     "PlayIconStateMixin",
     "PlayIconRendererMixin",
-    "MultiplayerStyleMixin"
+    "MultiplayerStyleMixin",
+    "GuiGraphicsStateAccessor",
+    "LocalProfileSkinMixin",
+    "LocalAvatarStateMixin",
+    "LocalAvatarRendererMixin",
+    "PauseWardrobeMixin",
+    "FirstPersonCosmeticMixin",
+    "TextureReadinessAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

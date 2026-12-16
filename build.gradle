@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.20.2' }
-version = '2.1.1'
+version = '2.2.0'
 group = 'dev.slamaon'
 base { archivesName = 'MenuSalamoN-26.3' }
 repositories { mavenCentral() }
@@ -17,3 +17,20 @@ processResources { inputs.property 'version', project.version; filesMatching('fa
 jar { from("LICENSE"); from("THIRD_PARTY.md") }
 
 tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+if (providers.gradleProperty('wardrobeGameTest').isPresent()) {
+    fabricApi.configureTests {
+        createSourceSet = true
+        modId = 'slamaon-gametest'
+        enableGameTests = false
+        clearRunDirectory = false
+    }
+    dependencies {
+        gametestImplementation 'net.fabricmc.fabric-api:fabric-api:0.169.4+26.3'
+        def compatibilityJar = providers.gradleProperty('wardrobeCompatibilityJar')
+        if (compatibilityJar.isPresent()) {
+            gametestRuntimeOnly files(compatibilityJar.get())
+        }
+    }
+    def packagedMod = tasks.named('jar').flatMap { it.archiveFile }
+    sourceSets.gametest.runtimeClasspath = sourceSets.gametest.runtimeClasspath - sourceSets.main.output + files(packagedMod)
+}
