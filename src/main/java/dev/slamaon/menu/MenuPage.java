@@ -57,19 +57,42 @@ public final class MenuPage extends Screen {
 
             button(bx,y+h-58,bw,"Анимации меню",()->minecraft.gui.setScreen(new MenuPage(this,4)));
         } else {
-            button(bx,y+50,bw,(VideoBackground.isConfigured()?"Видео и анимации: ":"Анимации: ")+on(SlamaonClient.settings.animations),
-                ()->{SlamaonClient.settings.animations=!SlamaonClient.settings.animations;saveRefresh();});
-            if(VideoBackground.isConfigured()) {
-                button(bx,y+80,bw,"Вращение игрока: "+(SlamaonClient.settings.rotateSkin?"включено":"выключено"),
-                    ()->{SlamaonClient.settings.rotateSkin=!SlamaonClient.settings.rotateSkin;saveRefresh();});
-            } else {
-                button(bx,y+80,bw,"Параллакс: "+on(SlamaonClient.settings.parallax),
-                    ()->{SlamaonClient.settings.parallax=!SlamaonClient.settings.parallax;saveRefresh();});
-                button(bx,y+110,bw,"Листва: "+new String[]{"выключена","умеренно","много"}[SlamaonClient.settings.particles],
-                    ()->{SlamaonClient.settings.particles=(SlamaonClient.settings.particles+1)%3;saveRefresh();});
+            int stride = Math.clamp((h - 72) / 5, 15, 28);
+            int row = y + 42;
+            animationOption(bx, row, bw, stride, "Анимации: " + on(SlamaonClient.settings.animations), () -> {
+                SlamaonClient.settings.animations = !SlamaonClient.settings.animations;
+                saveRefresh();
+            });
+            row += stride;
+            if (VideoBackground.isAvailable()) {
+                animationOption(bx, row, bw, stride, "Фон: " + (VideoBackground.isConfigured() ? "видео" : "зимний лес"), () -> {
+                    SlamaonClient.settings.videoBackground = !SlamaonClient.settings.videoBackground;
+                    if (!VideoBackground.isConfigured()) VideoBackground.close();
+                    saveRefresh();
+                });
+                row += stride;
+            }
+            animationOption(bx, row, bw, stride, "Вращение игрока: " + on(SlamaonClient.settings.rotateSkin), () -> {
+                SlamaonClient.settings.rotateSkin = !SlamaonClient.settings.rotateSkin;
+                saveRefresh();
+            });
+            if (!VideoBackground.isConfigured()) {
+                animationOption(bx, row + stride, bw, stride, "Параллакс: " + on(SlamaonClient.settings.parallax), () -> {
+                    SlamaonClient.settings.parallax = !SlamaonClient.settings.parallax;
+                    saveRefresh();
+                });
+                animationOption(bx, row + stride * 2, bw, stride,
+                    "Листва: " + new String[]{"выключена", "умеренно", "много"}[SlamaonClient.settings.particles], () -> {
+                        SlamaonClient.settings.particles = (SlamaonClient.settings.particles + 1) % 3;
+                        saveRefresh();
+                    });
             }
         }
         button(bx,y+h-31,bw,"Вернуться",this::onClose);
+    }
+
+    private void animationOption(int x, int y, int width, int stride, String label, Runnable action) {
+        addRenderableWidget(new SakuraButton(x, y, width, stride - 2, label, -1, SakuraButton.Kind.SMALL, action));
     }
 
     private int rows() { return Math.max(1,(h-160)/24); }
@@ -95,9 +118,6 @@ public final class MenuPage extends Screen {
                 MenuArt.text(g,(offset+1)+"–"+Math.min(mods.size(),offset+rows())+" / "+mods.size(),
                     width/2,y+h-80,.8f,0xffacbdb6,true);
             }
-        } else if(page==4) {
-            if(VideoBackground.isConfigured())MenuArt.text(g,"Зацикленный видеофон",width/2,y+124,.85f,0xffc7dccb,true);
-            MenuArt.text(g,"Настройки сохраняются автоматически",width/2,y+150,.8f,0xffacbdb6,true);
         }
         super.extractRenderState(g,mx,my,delta);
     }
