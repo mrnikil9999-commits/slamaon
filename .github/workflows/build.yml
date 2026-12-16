@@ -23,7 +23,18 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Build with Java 25
+        shell: bash
+        run: |
+          chmod +x gradlew
+          if ! ./gradlew clean build --no-daemon > gradle-build.log 2>&1; then
+            cat gradle-build.log
+            tail -100 gradle-build.log | while IFS= read -r line; do
+              printf '::error::%s\n' "${line//%/%25}"
+            done
+            exit 1
+          fi
+          cat gradle-build.log
       - name: Checksum
         run: |
           cd build/libs
