@@ -67,12 +67,14 @@ jobs:
                 fi
               done)
             if [ -n "$client_jar" ]; then
-              javap -p -classpath "$client_jar" net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer > hand-renderer.log
+              javap -p -c -classpath "$client_jar" net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer |
+                grep -E 'submitArmWithItem|ItemStackRenderState.submit|renderPlayerArm' > hand-renderer.log || true
             fi
             python3 - <<'PYTHON'
           from pathlib import Path
 
           def annotate(title, content):
+              content = content.replace(chr(0), '')
               for start in range(0, len(content), 2700):
                   chunk = content[start:start+2700].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                   print(f'::error title={title}::{chunk}')

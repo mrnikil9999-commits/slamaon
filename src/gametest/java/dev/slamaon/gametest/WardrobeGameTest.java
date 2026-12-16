@@ -1,6 +1,7 @@
 package dev.slamaon.gametest;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.slamaon.gametest.mixin.TitleScreenCleanup;
 import dev.slamaon.menu.CosmeticCatalog;
 import dev.slamaon.menu.CosmeticCatalog.Slot;
 import dev.slamaon.menu.LocalSkin;

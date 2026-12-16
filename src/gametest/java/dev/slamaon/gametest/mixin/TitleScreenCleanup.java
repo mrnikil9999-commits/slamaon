@@ -1,4 +1,4 @@
-package dev.slamaon.gametest;
+package dev.slamaon.gametest.mixin;
 
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;

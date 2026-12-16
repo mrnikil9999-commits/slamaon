@@ -1,6 +1,6 @@
 {
   "required": true,
-  "package": "dev.slamaon.gametest",
+  "package": "dev.slamaon.gametest.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": ["AppearanceProbe", "TitleScreenCleanup"],
   "injectors": {"defaultRequire": 1}

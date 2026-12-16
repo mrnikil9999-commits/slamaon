@@ -1,6 +1,7 @@
-package dev.slamaon.gametest;
+package dev.slamaon.gametest.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.slamaon.gametest.WardrobeGameTest;
 import dev.slamaon.menu.CosmeticCatalog;
 import dev.slamaon.menu.CosmeticModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
