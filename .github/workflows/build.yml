@@ -29,9 +29,10 @@ jobs:
           chmod +x gradlew
           if ! ./gradlew clean build --no-daemon > gradle-build.log 2>&1; then
             cat gradle-build.log
-            tail -100 gradle-build.log | while IFS= read -r line; do
-              printf '::error::%s\n' "${line//%/%25}"
-            done
+            details=$(tail -140 gradle-build.log)
+            details=${details//%/%25}
+            details=${details//$'\n'/%0A}
+            printf '::error title=Gradle build failed::%s\n' "$details"
             exit 1
           fi
           cat gradle-build.log
