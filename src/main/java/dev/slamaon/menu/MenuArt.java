@@ -19,11 +19,10 @@ import java.util.List;
 
 public final class MenuArt {
     public static volatile int backgroundWidth=1672,backgroundHeight=941;
-    public static final Identifier BACKGROUND = id("sakura");
+    public static final Identifier BACKGROUND = id("winter_forest");
     public static final Identifier DESIGNER = id("designer_atlas");
     public static final Identifier WHITE = id("white");
     public static final Identifier LOADING = id("loading");
-    public static final Identifier PLAY_ICON = id("play_icon_ice");
     public static final Identifier WINTER_TRIM = id("winter_trim");
 
     // Keep the vanilla identifier: the active ResourceManager (including resource packs)
@@ -33,7 +32,7 @@ public final class MenuArt {
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath("slamaon", "textures/gui/" + name + ".png"); }
 
     public static void registerEarlyTextures(TextureManager manager) {
-        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, PLAY_ICON, WINTER_TRIM));
+        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, WINTER_TRIM));
         for(String name:BedrockAssets.SIZES.keySet()) textures.add(BedrockAssets.id(name));
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {

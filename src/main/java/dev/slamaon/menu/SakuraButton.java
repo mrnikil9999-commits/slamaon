@@ -85,12 +85,17 @@ public final class SakuraButton extends AbstractButton {
             DesignerAtlas.draw(g,DesignerAtlas.Card.PLAY,x,y,w,h,alpha);
             float scale=Math.min(1.25f,(w*.62f)/Math.max(1,MenuArt.width(getMessage().getString())));
             int textWidth=Math.round(MenuArt.width(getMessage().getString())*scale);
-            int iconSize=Math.max(14,Math.min(20,(int)(h*.5f)));
+            int iconSize=Math.max(14,Math.min(25,(int)(h*.65f)));
             int gap=6;
             int contentWidth=iconSize+gap+textWidth;
             int left=x+(w-contentWidth)/2;
             int iconY=y+(h-iconSize)/2;
-            PlayIcon3D.draw(g,left,iconY,iconSize,eased);
+            int px=left+iconSize/5;
+            for(int row=0;row<iconSize;row++) {
+                int reach=Math.max(1,(iconSize-1-Math.abs(2*row+1-iconSize))*3/4);
+                g.fill(px+1,iconY+row+1,px+reach+2,iconY+row+2,MenuArt.fade(0xff183c32,alpha));
+                g.fill(px,iconY+row,px+reach,iconY+row+1,MenuArt.fade(row<iconSize/2?0xfff5ffed:0xffb7e9c2,alpha));
+            }
             MenuArt.text(g,getMessage().getString(),left+iconSize+gap,y+(h-8*scale)/2+1,
                 scale,MenuArt.fade(0xfff4ffe4,alpha),false);
             if(eased>.01) {

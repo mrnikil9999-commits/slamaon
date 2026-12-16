@@ -106,7 +106,7 @@ jobs:
       - name: Checksum
         run: |
           cd build/libs
-          sha256sum MenuSalamoN-26.3-2.1.1.jar > SHA256SUMS.txt
+          sha256sum MenuSalamoN-26.3-2.2.0.jar > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           printf '\nSHA-256: `%s`\n' "$(cut -d ' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload build artifact
@@ -115,9 +115,9 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         with:
-          name: MenuSalamoN-26.3-2.1.1.jar
+          name: MenuSalamoN-26.3-2.2.0.jar
           archive: false
-          path: build/libs/MenuSalamoN-26.3-2.1.1.jar
+          path: build/libs/MenuSalamoN-26.3-2.2.0.jar
           if-no-files-found: error
           retention-days: 14
       - name: Publish fallback JAR release
@@ -127,13 +127,13 @@ jobs:
         run: |
           TAG="ci-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$TAG" \
-            build/libs/MenuSalamoN-26.3-2.1.1.jar \
+            build/libs/MenuSalamoN-26.3-2.2.0.jar \
             build/libs/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "MenuSalamoN CI build ${GITHUB_RUN_NUMBER}" \
             --notes "Fallback download: the Actions artifact service failed to finalize the archive." \
             --prerelease
-          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.1.1.jar"
+          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.2.0.jar"
       - name: Minecraft 26.3 with Sodium
         if: github.event_name == 'workflow_dispatch' && inputs.sodium_check
         timeout-minutes: 5
@@ -164,7 +164,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v2.1.1 >/dev/null 2>&1; then
-            gh release create v2.1.1 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.1.1 · Fabric 26.3' --notes-file docs/RELEASE.md
+          if ! gh release view v2.2.0 >/dev/null 2>&1; then
+            gh release create v2.2.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.2.0 · Fabric 26.3' --notes-file docs/RELEASE.md
           fi
-          gh release upload v2.1.1 build/libs/MenuSalamoN-26.3-2.1.1.jar build/libs/SHA256SUMS.txt --clobber
+          gh release upload v2.2.0 build/libs/MenuSalamoN-26.3-2.2.0.jar build/libs/SHA256SUMS.txt --clobber

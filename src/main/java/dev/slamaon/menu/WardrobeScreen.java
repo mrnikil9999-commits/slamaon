@@ -150,11 +150,11 @@ public final class WardrobeScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         if (minecraft.level == null) scene.draw(g, width, height, mx, my, false);
         g.fill(0, 0, width, height, 0xa608131e);
-        MenuArt.frame(g, x, y, w, h, 0xf21b252b, 0xff627873);
+        MenuArt.frame(g, x, y, w, h, 0xf2262b2a, 0xff849887);
         MenuArt.text(g, "ГАРДЕРОБ", x + 8, y + (h < 190 ? 5 : 8), h < 190 ? .78f : 1.15f, 0xfff0fff2, false);
         MenuArt.text(g, SlamaonClient.displayName(), x + w - 8 - Math.round(MenuArt.width(SlamaonClient.displayName()) * .72f),
             y + 7, .72f, 0xffb7cfca, false);
-        MenuArt.frame(g, ax, ay, aw, ah, 0xff13232a, 0xff425350);
+        MenuArt.frame(g, ax, ay, aw, ah, 0xff182e32, 0xff688779);
         if (tab != 0 && gw >= 132) {
             MenuArt.text(g, (page + 1) + "/" + pages, gx + (gw + 4) / 2, gy + gh - 12, .68f, 0xffaabdb2, true);
         }
@@ -201,7 +201,8 @@ public final class WardrobeScreen extends Screen {
             float fade = !anim || item == null ? 1 : Math.clamp((now - opened) / 170_000_000f, 0, 1);
             int bx = getX(), by = getY(), bw = getWidth(), bh = getHeight();
             int edge = selected ? 0xff92d383 : isFocused() ? 0xfff1e7ba : 0xff586c64;
-            MenuArt.frame(g, bx, by, bw, bh, selected ? 0xff335b43 : 0xf928353b, edge);
+            BedrockAssets.panel(g, "button_borderless_dark", bx, by, bw, bh, 1);
+            MenuArt.frame(g, bx + 1, by + 1, bw - 2, bh - 2, selected ? 0xd8407747 : 0x60233232, edge);
             g.fill(bx + 2, by + 1, bx + bw - 2, by + bh - 1, MenuArt.fade(0x20e5ffe9, hover));
             if (selected && anim && now - selectedAt < 370_000_000) {
                 float flash = 1 - (now - selectedAt) / 370_000_000f;

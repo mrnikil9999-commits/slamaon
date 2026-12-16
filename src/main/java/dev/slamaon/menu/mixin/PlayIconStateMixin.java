@@ -1,7 +1,5 @@
 package dev.slamaon.menu.mixin;
 
-import dev.slamaon.menu.MenuArt;
-import dev.slamaon.menu.PlayIconRenderer;
 import dev.slamaon.menu.WardrobePreviewRenderer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
@@ -17,7 +15,6 @@ public abstract class PlayIconStateMixin {
     private void slamaon$submitSkin(GuiRenderState target, PictureInPictureRenderState state) {
         if (state instanceof GuiSkinRenderState skin) {
             if (WardrobePreviewRenderer.capture(skin)) return;
-            if (skin.texture().equals(MenuArt.PLAY_ICON)) state = new PlayIconRenderer.State(skin);
         }
         target.addPicturesInPictureState(state);
     }
