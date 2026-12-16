@@ -48,6 +48,51 @@ def summarize_registry(document):
     )
 
 
+def registry_items(document):
+    if not isinstance(document, dict) or not isinstance(document.get("items"), list):
+        return []
+    return [entry for entry in document["items"] if isinstance(entry, dict)]
+
+
+def asset_fields(entries):
+    counts = Counter()
+
+    def scan(value):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                if re.fullmatch(r"[A-Za-z0-9_-]{1,60}", key):
+                    counts[f"{key}:{type(child).__name__}"] += 1
+                scan(child)
+        elif isinstance(value, list):
+            for child in value:
+                scan(child)
+
+    scan(entries)
+    return counts
+
+
+def safe_key(value):
+    text = str(value)
+    return text if re.fullmatch(r"[A-Za-z0-9_./:+ -]{1,120}", text) else ""
+
+
+def row_value(entry, fields):
+    for name in fields:
+        if name in entry and (value := safe_key(entry[name])):
+            return value
+    return ""
+
+
+def runtime_markers(body):
+    safe_paths = {
+        match.group(1)
+        for match in re.finditer(r'"([A-Za-z0-9_./:+ -]{3,110})"', body)
+        if re.search(r"asset|cosmetic|wardrobe|model|texture|animat|\.zip|\.png|\.json|\.geo", match.group(1), re.I)
+    }
+    methods = re.compile(r"(getResourceAsStream|newInputStream|createDirectories|isRegularFile|readAllBytes|getResource|download|resolve|exists)\s*\(")
+    return sorted(safe_paths), sorted(set(methods.findall(body)))
+
+
 def collect(archive, parent, budget, entries, licenses, notes, registries, sources):
     for member in archive.infolist():
         if member.is_dir():
@@ -70,15 +115,15 @@ def collect(archive, parent, budget, entries, licenses, notes, registries, sourc
                 with archive.open(member) as registry:
                     document = json.load(registry)
                 content = json.dumps(document, ensure_ascii=False)
-                registries.append((name, summarize_registry(document), sorted(reference_hosts(content))))
-                sources[name] = (set(ASSET.findall(content)), reference_hosts(content), bool(TERMS.search(content)))
+                registries.append((name, summarize_registry(document), sorted(reference_hosts(content)), registry_items(document)))
+                sources[name] = (set(ASSET.findall(content)), reference_hosts(content), bool(TERMS.search(content)), ([], []))
             except (RuntimeError, ValueError, zipfile.BadZipFile):
                 notes.append(f"Could not parse registry: {name}")
         if relevant and suffix == ".java" and member.file_size <= MAX_TEXT:
             try:
                 with archive.open(member) as text_file:
                     body = text_file.read(MAX_TEXT).decode("utf-8", "replace")
-                sources[name] = (set(ASSET.findall(body)), reference_hosts(body), bool(TERMS.search(body)))
+                sources[name] = (set(ASSET.findall(body)), reference_hosts(body), bool(TERMS.search(body)), runtime_markers(body))
             except (RuntimeError, ValueError, zipfile.BadZipFile):
                 notes.append(f"Could not inspect reference literals: {name}")
         entries.append((name, suffix or "(none)", member.file_size, relevant))
@@ -103,22 +148,31 @@ def main(source, output):
     print(f"::notice title=Cosmetic source inventory::{len(entries)} entries scanned; {len(relevant)} wardrobe-related paths; "
           + ", ".join(f"{suffix}: {count}" for suffix, count in sorted(counts.items())))
     print(f"::notice title=Archive licensing::{' | '.join(cell(name) + ': ' + ', '.join(terms) for name, terms in licenses)[:2600] or 'No license or credit file candidates located'}")
-    for name, shape, hosts in registries[:3]:
+    for name, shape, hosts, items in registries[:3]:
         print(f"::notice title=Cosmetic registry::{cell(name)[:255]} ({shape[:600]}); hosts: {', '.join(hosts)[:600] or 'none'}")
+        fields = ", ".join(f"{key}={count}" for key, count in sorted(asset_fields(items).items()))
+        print(f"::notice title=Registry fields::{len(items)} object records. {fields[:2400]}")
+        categories = Counter(row_value(item, ("category", "type", "slot")) or "(unspecified)" for item in items)
+        print("::notice title=Registry categories::" + ", ".join(f"{key}={count}" for key, count in sorted(categories.items()))[:1500])
     known_files = {PurePosixPath(name).name for name, _, _, _ in entries}
-    all_assets = set().union(*(assets for assets, _, _ in sources.values()))
-    hosts = sorted(set().union(*(hosts for _, hosts, _ in sources.values())))
+    all_assets = set().union(*(assets for assets, _, _, _ in sources.values()))
+    hosts = sorted(set().union(*(hosts for _, hosts, _, _ in sources.values())))
     missing = {ref for ref in all_assets if PurePosixPath(ref).name not in known_files}
-    license_sources = [PurePosixPath(file).name for file, (_, _, licensed) in sources.items() if licensed]
+    license_sources = [PurePosixPath(file).name for file, (_, _, licensed, _) in sources.items() if licensed]
     print(f"::notice title=Wardrobe references::{len(all_assets)} literal file references; {len(missing)} basenames absent. Hosts: {', '.join(hosts)[:700] or 'none'}. License markers in wardrobe code: {', '.join(license_sources)[:500] or 'none'}")
     print("::notice title=Wardrobe filenames::" + ", ".join(PurePosixPath(name).name for name, _, _ in relevant)[:2400])
+    for name, (_, _, _, (paths, calls)) in sources.items():
+        leaf = PurePosixPath(name).name
+        if leaf in ("BuiltinCosmeticsPath.java", "CosmeticFileLoader.java", "Wardrobe.java"):
+            details = f"{leaf}: constants {', '.join(paths)}; calls {', '.join(calls)}"
+            print(f"::notice title=Wardrobe loader evidence::{details[:2300]}")
     lines = ["# Zenith source inventory", "",
              "Recorded from archive paths and metadata. No file was executed or imported.",
              "A wardrobe path is a candidate for review. Format compatibility, model links and redistribution rights still require inspection.",
              "", "## License and credit candidates", ""]
     lines += [f"- {cell(name)} — {cell(', '.join(terms))}" for name, terms in licenses] or ["No candidates found."]
     lines += ["", "## Registry candidates", ""]
-    lines += [f"- {cell(name)} — {cell(shape)}. Hosts: {cell(', '.join(hosts)) or 'none'}" for name, shape, hosts in registries] or ["No matching registry found."]
+    lines += [f"- {cell(name)} — {cell(shape)}. Hosts: {cell(', '.join(hosts)) or 'none'}" for name, shape, hosts, _ in registries] or ["No matching registry found."]
     lines += ["", "## Literal asset references", "",
               "A missing basename can mean a remote asset, a generated file or a literal example. It does not prove a missing runtime dependency.", "",
               "| Reference | Archive basename |", "| --- | --- |"]
@@ -129,6 +183,13 @@ def main(source, output):
     for name, suffix, size in sorted(relevant):
         status = "Source or executable; inspected as metadata" if suffix in NON_DATA else "Pending review"
         lines.append(f"| {cell(name)} | {cell(suffix)} | {size} | {status} |")
+    for name, _, _, items in registries:
+        lines += ["", f"## Registry entries · {cell(name)}", "",
+                  "| ID | Category | Model reference | Texture reference |", "| --- | --- | --- | --- |"]
+        for item in items:
+            values = [row_value(item, fields) for fields in (("id", "key", "name"), ("category", "type", "slot"),
+                      ("model", "modelPath", "geometry", "file"), ("texture", "texturePath", "sprite"))]
+            lines.append("| " + " | ".join(cell(value) for value in values) + " |")
     lines += ["", "## Nested archive limits", ""]
     lines += [f"- {cell(note)}" for note in notes] or ["All supported nested archives were enumerated within the audit bounds."]
     Path(output).write_text("\n".join(lines) + "\n", encoding="utf-8")
