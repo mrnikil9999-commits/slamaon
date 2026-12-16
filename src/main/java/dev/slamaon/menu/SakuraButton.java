@@ -10,6 +10,7 @@ public final class SakuraButton extends AbstractButton {
     private final Kind kind;
     private final int icon;
     private final Runnable action;
+    private net.minecraft.sounds.SoundEvent sound;
     public net.minecraft.client.gui.components.Button delegate;
     private float hover;
     private long last;
@@ -21,10 +22,16 @@ public final class SakuraButton extends AbstractButton {
         this.kind=kind;
         this.icon=icon;
         this.action=action;
+        this.sound=kind==Kind.TAB||kind==Kind.SIDE ? MenuSounds.TAB : MenuSounds.PRESS;
+    }
+
+    public SakuraButton sound(net.minecraft.sounds.SoundEvent sound) {
+        this.sound = sound;
+        return this;
     }
 
     @Override public void playDownSound(net.minecraft.client.sounds.SoundManager manager) {
-        manager.play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK,1.05f));
+        MenuSounds.play(manager,sound);
     }
 
     @Override public void onPress(InputWithModifiers input) {

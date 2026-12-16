@@ -27,23 +27,23 @@ public final class SakuraTitleScreen extends Screen {
         badgeY=logoY+logoWidth*39/256;
         int badgeH=DesignerAtlas.badgeHeight(logoWidth);
         int nameY=badgeY+badgeH+3;
-        int playY=(int)(height*.67);
-        int playWidth=Math.min(156,Math.max(112,(int)(width*.36f)));
+        int playY=Math.min((int)(height*.67),height-77);
+        int playWidth=Math.min(148,Math.max(112,(int)(width*.36f)));
         int playH=Math.clamp((int)(height*.09),32,44),tabH=Math.clamp((int)(height*.074),27,44);
         int avatarH=Math.max(34,Math.min(135,Math.min((int)(height*.20),playY-nameY-34)));
         int nameW=Math.min(groupWidth-10,Math.max(88,(int)(MenuArt.width(SlamaonClient.displayName())*.82)+20));
 
-        add(cx-nameW/2,nameY,nameW+24,20,SlamaonClient.displayName(),11,SakuraButton.Kind.NAME,
+        add(cx-nameW/2-12,nameY,nameW+24,20,SlamaonClient.displayName(),11,SakuraButton.Kind.NAME,
             ()->minecraft.gui.setScreen(new NicknameScreen(this)))
             .setTooltip(Tooltip.create(Component.literal("Изменить ник")));
 
-        addRenderableWidget(new AccountSkinWidget(cx-avatarH/2,playY-avatarH-8,avatarH,avatarH));
+        addRenderableWidget(new AccountSkinWidget(cx-avatarH*2/3,playY-avatarH-8,avatarH*4/3,avatarH));
         SakuraButton play=add(cx-playWidth/2,playY,playWidth,playH,"ИГРАТЬ",5,SakuraButton.Kind.PLAY,this::servers);
         multiplayer(play);
 
         int gap=6,tw=(Math.min(280,groupWidth)-gap)/2,ty=playY+playH+7;
         add(cx-tw-gap/2,ty,tw,tabH,"ГАРДЕРОБ",0,SakuraButton.Kind.TAB,
-            ()->minecraft.gui.setScreen(new MenuPage(this,0)));
+            ()->minecraft.gui.setScreen(new WardrobeScreen(this)));
         add(cx+gap/2,ty,tw,tabH,"ОДИНОЧНАЯ ИГРА",8,SakuraButton.Kind.TAB,
             ()->minecraft.gui.setScreen(new SelectWorldScreen(this)));
 
@@ -54,7 +54,7 @@ public final class SakuraTitleScreen extends Screen {
         add(cx+playWidth/2+7,playY,20,playH,"",-1,SakuraButton.Kind.PHONE,
             ()->minecraft.gui.setScreen(new OptionsScreen(this,minecraft.options)))
             .setTooltip(Tooltip.create(Component.literal("Настройки Minecraft")));
-        add(width-20,4,16,16,"×",-1,SakuraButton.Kind.SMALL,()->minecraft.stop())
+        add(width-20,4,16,16,"×",-1,SakuraButton.Kind.SMALL,()->minecraft.stop()).sound(MenuSounds.BACK)
             .setTooltip(Tooltip.create(Component.literal("Выйти из Minecraft")));
     }
 

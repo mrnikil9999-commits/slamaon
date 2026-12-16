@@ -23,6 +23,7 @@ public final class MenuArt {
     public static final Identifier WHITE = id("white");
     public static final Identifier LOADING = id("loading");
     public static final Identifier PLAY_ICON = id("play_icon_ice");
+    public static final Identifier WINTER_TRIM = id("winter_trim");
 
     // Keep the vanilla identifier: the active ResourceManager (including resource packs)
     // owns this texture. Do not register it as a mod-owned SimpleTexture.
@@ -31,7 +32,7 @@ public final class MenuArt {
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath("slamaon", "textures/gui/" + name + ".png"); }
 
     public static void registerEarlyTextures(TextureManager manager) {
-        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, PLAY_ICON));
+        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, PLAY_ICON, WINTER_TRIM));
         for(String name:BedrockAssets.SIZES.keySet()) textures.add(BedrockAssets.id(name));
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {
@@ -88,23 +89,12 @@ public final class MenuArt {
         g.verticalLine(x + w - 1, y + 1, y + h - 2, edge);
     }
     public static void logo(GuiGraphicsExtractor g, int cx, int y, int width) {
-        int height=width*44/256;
-        int left=cx-width/2;
-        image(g,LOGO,left,y,width,height);
-
-        // A crisp snow cap and short icicles sit on the vanilla logo without replacing
-        // its texture, preserving the original art and resource-pack compatibility.
-        for(int i=0;i<23;i++) {
-            int sx=left+3+i* Math.max(1,(width-8)/23);
-            int sw=Math.max(2,width/27);
-            int capY=y+1+(i%4==0?0:i%3==0?2:1);
-            g.fill(sx,capY,sx+sw,capY+2,0xfff7fcff);
-            if(sw>3)g.fill(sx+1,capY+2,sx+sw-1,capY+4,0xffd9efff);
-            if(i%4==1) {
-                int drop=2+(i%3);
-                g.fill(sx+sw-2,capY+3,sx+sw,capY+3+drop,0xffc5e8fb);
-            }
-        }
-        g.horizontalLine(left+width/12,left+width-width/12,y+height-2,0x88d7f0ff);
+        logo(g, cx, y, width, 1);
+    }
+    public static void logo(GuiGraphicsExtractor g, int cx, int y, int width, float opacity) {
+        if (width <= 0) return;
+        int left = cx - width / 2;
+        image(g, LOGO, left, y, width, width * 44 / 256, opacity);
+        image(g, WINTER_TRIM, left, y - width * 23 / 256, width, width * 66 / 256, opacity);
     }
 }

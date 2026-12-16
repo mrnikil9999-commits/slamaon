@@ -41,8 +41,8 @@ public abstract class LoadingOverlayMixin {
         int w=g.guiWidth(),h=g.guiHeight();
         slamaon$scene.draw(g,w,h,w/2,h/2,true,opacity);
         g.fill(0,0,w,h,MenuArt.fade(0x7009121c,opacity));
-        int lw=Math.min(260,w-50),lh=lw/4;
-        MenuArt.logo(g,w/2,h/2-35,lw);
+        int lw=Math.min(260,w-50);
+        MenuArt.logo(g,w/2,h/2-35,lw,opacity);
         int bw=Math.min(220,w-60),x=(w-bw)/2,y=h/2+25;
         g.fill(x,y,x+bw,y+10,MenuArt.fade(0xee0a1e2b,opacity));
         g.outline(x,y,bw,10,MenuArt.fade(0xff8bb7bc,opacity));

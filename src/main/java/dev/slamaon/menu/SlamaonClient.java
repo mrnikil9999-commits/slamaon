@@ -23,6 +23,7 @@ public final class SlamaonClient implements ClientModInitializer {
         public int particles = 2;
         public String nickname = "";
         public String skinName = "";
+        public java.util.Map<String, String> cosmetics = new java.util.LinkedHashMap<>();
     }
     @Override public void onInitializeClient() {
         try {
@@ -31,6 +32,8 @@ public final class SlamaonClient implements ClientModInitializer {
                 if (loaded != null) settings = loaded;
             }
         } catch (Exception e) { LOG.warn("Cannot read menu settings; using defaults", e); }
+        if (settings.cosmetics == null) settings.cosmetics = new java.util.LinkedHashMap<>();
+        WardrobeOutfit.refresh();
         settings.particles = Math.clamp(settings.particles, 0, 2);
         if(settings.skinName==null||(!settings.skinName.isBlank()&&!SkinLookup.valid(settings.skinName))) settings.skinName="";
         if(settings.nickname==null) settings.nickname="";

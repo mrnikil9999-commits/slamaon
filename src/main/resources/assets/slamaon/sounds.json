@@ -1,0 +1,6 @@
+{
+  "menu.press": {"sounds": ["slamaon:menu/press"]},
+  "menu.tab": {"sounds": ["slamaon:menu/tab"]},
+  "menu.equip": {"sounds": ["slamaon:menu/equip"]},
+  "menu.back": {"sounds": ["slamaon:menu/back"]}
+}
