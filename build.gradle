@@ -26,13 +26,6 @@ if (providers.gradleProperty('wardrobeGameTest').isPresent()) {
     dependencies {
         gametestImplementation 'net.fabricmc.fabric-api:fabric-api:0.169.4+26.3'
     }
-    tasks.named('runClientGameTest') {
-        def packagedMod = tasks.named('jar')
-        def looseMod = sourceSets.main.output
-        dependsOn(packagedMod)
-        doFirst {
-            def runtime = classpath - looseMod
-            setClasspath(runtime + files(packagedMod.get().archiveFile.get().asFile))
-        }
-    }
+    def packagedMod = tasks.named('jar').flatMap { it.archiveFile }
+    sourceSets.gametest.runtimeClasspath = sourceSets.gametest.runtimeClasspath - sourceSets.main.output + files(packagedMod)
 }

@@ -14,6 +14,6 @@ public abstract class AppearanceProbe {
     @Inject(method="submit", at=@At("RETURN"))
     private static void track(CosmeticCatalog.Cosmetic item, PoseStack pose, SubmitNodeCollector collector,
                               int light, int outline, CallbackInfo info) {
-        WardrobeGameTest.rendered.add(item.slot());
+        WardrobeGameTest.recordRendered(item.slot());
     }
 }

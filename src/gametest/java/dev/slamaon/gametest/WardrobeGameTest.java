@@ -28,7 +28,8 @@ import java.util.EnumSet;
 import java.util.List;
 
 public final class WardrobeGameTest implements FabricClientGameTest {
-    static final EnumSet<Slot> rendered = EnumSet.noneOf(Slot.class);
+    private static final EnumSet<Slot> rendered = EnumSet.noneOf(Slot.class);
+    public static void recordRendered(Slot slot) { rendered.add(slot); }
 
     @Override public void runTest(ClientGameTestContext context) {
         var origin = FabricLoader.getInstance().getModContainer("slamaon").orElseThrow().getOrigin();

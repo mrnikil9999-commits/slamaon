@@ -60,6 +60,7 @@ public final class AccountSkinWidget extends AbstractWidget {
         model.rightHeld = WardrobeOutfit.get(CosmeticCatalog.Slot.SWORD) != null;
         model.leftHeld = WardrobeOutfit.get(CosmeticCatalog.Slot.TOOL) != null;
         var texture = value.body().texturePath();
+        if (!MenuArt.textureReady(texture)) return;
         float scale = (outfit.isEmpty() ? .97f : .76f) * height / 2.125f;
         float pitch = -5 + breathe;
         if (outfit.isEmpty()) {
@@ -69,6 +70,7 @@ public final class AccountSkinWidget extends AbstractWidget {
                 g.skin(model, texture, scale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
                 for (var item : outfit) {
                     var accessory = CosmeticModel.preview(item, headX, headY, model.bob);
+                    if (!MenuArt.textureReady(accessory.texture())) continue;
                     g.skin(accessory, accessory.texture(), scale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
                 }
             });

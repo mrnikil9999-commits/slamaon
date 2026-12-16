@@ -58,6 +58,7 @@ public final class PlayIcon3D {
     }
 
     public static void draw(GuiGraphicsExtractor g,int x,int y,int size,float hover) {
+        if (!MenuArt.textureReady(MenuArt.PLAY_ICON)) return;
         double t=MenuArt.time();
         float yaw=18+(float)Math.sin(t*.72)*1.6f+hover*11;
         float pitch=-6+(float)Math.cos(t*.9)*.8f-hover*2.5f;

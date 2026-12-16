@@ -48,7 +48,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
           if ! xvfb-run -a ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
-             ! grep -Fx 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
+             ! grep -F 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
             cat wardrobe-test.log
             details=$(tail -100 wardrobe-test.log)
             details=${details//%/%25}

@@ -1,5 +1,6 @@
 package dev.slamaon.menu;
 
+import dev.slamaon.menu.mixin.TextureReadinessAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
@@ -60,10 +61,17 @@ public final class MenuArt {
     }
     public static Component component(String text) { return Component.literal(text).withStyle(s->s.withFont(new FontDescription.Resource(Identifier.fromNamespaceAndPath("slamaon","bedrock")))); }
     public static int width(String text) { return Minecraft.getInstance().font.width(component(text)); }
+    public static boolean textureReady(Identifier id) {
+        var texture = Minecraft.getInstance().getTextureManager().getTexture(id);
+        var view = ((TextureReadinessAccessor) (Object) texture).slamaon$getTextureViewIfInitialized();
+        return view != null && !view.isClosed();
+    }
+
     public static void image(GuiGraphicsExtractor g, Identifier texture, int x, int y, int w, int h) {
         image(g,texture,x,y,w,h,1);
     }
     public static void image(GuiGraphicsExtractor g, Identifier texture, int x, int y, int w, int h, float opacity) {
+        if (w <= 0 || h <= 0 || opacity <= 0 || !textureReady(texture)) return;
         g.blit(RenderPipelines.GUI_TEXTURED,texture,x,y,0,0,w,h,1,1,1,1,fade(0xffffffff,opacity));
     }
     public static int fade(int color,float opacity) { return ((int)((color>>>24)*Math.clamp(opacity,0,1))<<24)|(color&0xffffff); }
