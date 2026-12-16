@@ -27,7 +27,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.archive_audit
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
+      contents: write
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -68,13 +68,23 @@ jobs:
                   print(message, file=out)
           PYTHON
       - name: Inventory cosmetic assets and license candidates
-        run: python3 tools/audit_cosmetics_archive.py "$RUNNER_TEMP/zenith-source" "$RUNNER_TEMP/cosmetics-migration-manifest.md"
+        run: mkdir -p docs && python3 tools/audit_cosmetics_archive.py "$RUNNER_TEMP/zenith-source" docs/cosmetics-migration-manifest.md
       - name: Upload source manifest
         uses: actions/upload-artifact@v7
         with:
           archive: false
-          path: ${{ runner.temp }}/cosmetics-migration-manifest.md
+          path: docs/cosmetics-migration-manifest.md
           if-no-files-found: error
+      - name: Save source inventory to the migration branch
+        if: github.ref == 'refs/heads/feature/full-cosmetics-migration'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/cosmetics-migration-manifest.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Record the Zenith source archive inventory"
+            git push origin HEAD:feature/full-cosmetics-migration
+          fi
   build:
     if: github.event_name != 'workflow_dispatch' || !inputs.archive_audit
     runs-on: ubuntu-24.04
