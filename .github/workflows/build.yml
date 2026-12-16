@@ -12,6 +12,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      archive_audit:
+        description: Check access to the Zenith archive and enumerate its file types
+        type: boolean
+        default: false
       sodium_check:
         description: Run the wardrobe game test with Sodium for Minecraft 26.3
         type: boolean
@@ -19,7 +23,51 @@ on:
 permissions:
   contents: write
 jobs:
+  archive-audit:
+    if: github.event_name == 'workflow_dispatch' && inputs.archive_audit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: Read the public Drive archive
+        run: |
+          archive="$RUNNER_TEMP/zenith-source"
+          status=$(curl --silent --show-error --location --max-time 120 --max-filesize 1073741824 \
+            --output "$archive" --write-out '%{http_code}' \
+            'https://drive.usercontent.google.com/download?id=16qRQ-V7NqYDir3nSGJ7Rs0FIX8LeVvDq&export=download&confirm=t')
+          export ZENITH_ARCHIVE="$archive" DRIVE_STATUS="$status"
+          python3 - <<'PYTHON'
+          from collections import Counter
+          from pathlib import Path, PurePosixPath
+          import os, re, zipfile
+
+          archive = Path(os.environ["ZENITH_ARCHIVE"])
+          status = os.environ["DRIVE_STATUS"]
+          if not zipfile.is_zipfile(archive):
+              prefix = archive.open("rb").read(32 * 1024).decode("utf-8", "replace")
+              reply = "response is not a ZIP"
+              if re.search(r"sign in|accounts.google.com|request access", prefix, re.I):
+                  reply = "Google Drive requires sign-in or permission"
+              elif re.search(r"quota|too many users|download limit", prefix, re.I):
+                  reply = "Google Drive reports a download quota"
+              elif "<html" in prefix.lower():
+                  reply = "Google Drive returned an HTML page"
+              print(f"::error title=Zenith source unavailable::HTTP {status}, {reply}")
+              raise SystemExit(1)
+          with zipfile.ZipFile(archive) as source:
+              files = [entry for entry in source.infolist() if not entry.is_dir()]
+              extensions = Counter(PurePosixPath(entry.filename).suffix.lower() or "(none)" for entry in files)
+              lic = sum(bool(re.search(r"(?:^|/)(license|licence|copying|notice)(?:[./]|$)", entry.filename, re.I)) for entry in files)
+              nested = sum(extensions[key] for key in (".zip", ".jar", ".7z", ".rar", ".mcpack", ".mcaddon"))
+              summary = ", ".join(f"{suffix}: {count}" for suffix, count in sorted(extensions.items()))
+              message = f"HTTP {status}, {archive.stat().st_size} bytes, {len(files)} files, {nested} nested archives, {lic} license candidates. File types: {summary}"
+              print(f"::notice title=Zenith archive inventory::{message[:3000]}")
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+                  print(message, file=out)
+          PYTHON
   build:
+    if: github.event_name != 'workflow_dispatch' || !inputs.archive_audit
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
