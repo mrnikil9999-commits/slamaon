@@ -30,6 +30,7 @@ jobs:
       contents: read
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
       - name: Read the public Drive archive
         run: |
           archive="$RUNNER_TEMP/zenith-source"
@@ -66,6 +67,14 @@ jobs:
               with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
                   print(message, file=out)
           PYTHON
+      - name: Inventory cosmetic assets and license candidates
+        run: python3 tools/audit_cosmetics_archive.py "$RUNNER_TEMP/zenith-source" "$RUNNER_TEMP/cosmetics-migration-manifest.md"
+      - name: Upload source manifest
+        uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: ${{ runner.temp }}/cosmetics-migration-manifest.md
+          if-no-files-found: error
   build:
     if: github.event_name != 'workflow_dispatch' || !inputs.archive_audit
     runs-on: ubuntu-24.04
