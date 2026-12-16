@@ -11,6 +11,11 @@ on:
       - '.github/workflows/build.yml'
   pull_request:
   workflow_dispatch:
+    inputs:
+      sodium_check:
+        description: Run the wardrobe game test with Sodium for Minecraft 26.3
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -97,24 +102,24 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
-          echo 'Minecraft 26.3 passed: packaged JAR, wardrobe cards, PNG skin, third-person outfit and first-person sword.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Minecraft 26.3 passed: packaged JAR, wardrobe cards, PNG skin, third-person outfit and first-person sword and pickaxe.' >> "$GITHUB_STEP_SUMMARY"
       - name: Checksum
         run: |
           cd build/libs
           sha256sum MenuSalamoN-26.3-2.1.1.jar > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          printf '\nSHA-256: `%s`\n' "$(cut -d ' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload build artifact
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         timeout-minutes: 5
         continue-on-error: true
         with:
-          name: MenuSalamoN-26.3-2.1.1
-          path: |
-            build/libs/MenuSalamoN-26.3-2.1.1.jar
-            build/libs/SHA256SUMS.txt
+          name: MenuSalamoN-26.3-2.1.1.jar
+          archive: false
+          path: build/libs/MenuSalamoN-26.3-2.1.1.jar
           if-no-files-found: error
           retention-days: 14
-          compression-level: 0
       - name: Publish fallback JAR release
         if: steps.upload.outcome == 'failure' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
@@ -129,6 +134,31 @@ jobs:
             --notes "Fallback download: the Actions artifact service failed to finalize the archive." \
             --prerelease
           echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.1.1.jar"
+      - name: Minecraft 26.3 with Sodium
+        if: github.event_name == 'workflow_dispatch' && inputs.sodium_check
+        timeout-minutes: 5
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/slamaon-runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          pack="$RUNNER_TEMP/slamaon-sodium.jar"
+          curl --fail --silent --show-error --get 'https://api.modrinth.com/v2/project/sodium/version' \
+            --data-urlencode 'game_versions=["26.3"]' --data-urlencode 'loaders=["fabric"]' > sodium-versions.json
+          version=$(jq -e -r 'map(select(.version_type == "release")) | first | .version_number' sodium-versions.json)
+          read -r url sha < <(jq -e -r 'map(select(.version_type == "release")) | first | .files[] | select(.primary) | [.url,.hashes.sha512] | @tsv' sodium-versions.json)
+          curl --fail --silent --show-error --location "$url" --output "$pack"
+          printf '%s  %s\n' "$sha" "$pack" | sha512sum --check -
+          rm -rf build/run/clientGameTest
+          mkdir -p build/run/clientGameTest
+          printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > build/run/clientGameTest/options.txt
+          timeout --kill-after=15s 100s xvfb-run -a ./gradlew -PwardrobeGameTest "-PwardrobeCompatibilityJar=$pack" \
+            runClientGameTest --no-daemon | tee sodium-test.log
+          grep -F 'SLAMAON_GAME_TEST_PASSED' sodium-test.log
+          printf '\nWardrobe game checks passed with Sodium %s.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish final JAR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:

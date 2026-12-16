@@ -86,6 +86,12 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             context.takeScreenshot("sword-first-person");
             context.runOnClient(client -> require(!rendered.contains(Slot.HAT) && !rendered.contains(Slot.WINGS),
                 "Head and back accessories were rendered in first person"));
+
+            world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:iron_pickaxe");
+            context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_PICKAXE));
+            context.runOnClient(client -> rendered.clear());
+            context.waitFor(client -> rendered.contains(Slot.TOOL));
+            context.takeScreenshot("tool-first-person");
         }
 
         // Fabric's test runner requires the vanilla screen during its final cleanup.
