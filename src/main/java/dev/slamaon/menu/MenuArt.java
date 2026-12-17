@@ -37,11 +37,12 @@ public final class MenuArt {
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {
                 @Override public TextureContents loadContents(ResourceManager resources) throws IOException {
-                    // Resolve through Minecraft's resource stack so resource packs can override
-                    // the mod's GUI artwork without depending on the mod class loader.
-                    var resource=resources.getResource(id)
-                        .orElseThrow(() -> new IOException("Missing menu artwork: " + id));
-                    try (InputStream stream=resource.open()) {
+                    // The initial loading screen may precede Fabric's resource mount.
+                    // On every subsequent reload prefer the active pack stack.
+                    var resource=resources.getResource(id);
+                    try (InputStream stream=resource.isPresent() ? resource.get().open() :
+                            MenuArt.class.getResourceAsStream("/assets/slamaon/"+id.getPath())) {
+                        if (stream==null) throw new IOException("Missing menu artwork: "+id);
                         NativeImage image=NativeImage.read(stream);
                         if(id.equals(BACKGROUND)){backgroundWidth=image.getWidth();backgroundHeight=image.getHeight();}
                         return new TextureContents(image,null);

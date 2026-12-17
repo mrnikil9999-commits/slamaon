@@ -49,6 +49,7 @@ public final class CosmeticModel extends Model.Simple {
 
     private static final Map<Cosmetic, Identifier> ICONS = new IdentityHashMap<>();
     public static Identifier icon(Cosmetic item) {
+        if (item.imported() && item.id().startsWith("fixture_")) return WinterPanel.STAR;
         return ICONS.computeIfAbsent(item, key ->
             Identifier.fromNamespaceAndPath("slamaon", "textures/cosmetics/icons/" + key.id() + ".png"));
     }
