@@ -11,9 +11,9 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 public final class LocalAppearanceLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
     public interface LocalState {
-        void slamaon$setLocal(boolean local, boolean leftOccupied, boolean rightOccupied);
+        void slamaon$setLocal(boolean local, Cosmetic left, Cosmetic right);
         boolean slamaon$isLocal();
-        boolean slamaon$handOccupied(boolean left);
+        Cosmetic slamaon$held(boolean left);
     }
 
     public LocalAppearanceLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) { super(parent); }
@@ -26,7 +26,10 @@ public final class LocalAppearanceLayer extends RenderLayer<AvatarRenderState, P
         if (equipped.isEmpty()) return;
         var model = getParentModel();
         model.setupAnim(state);
+        submitHand(pose, collector, light, state, appearance.slamaon$held(true), true);
+        submitHand(pose, collector, light, state, appearance.slamaon$held(false), false);
         for (Cosmetic item : equipped) {
+            if (item.slot().held()) continue;
             pose.pushPose();
             try {
                 model.root().translateAndRotate(pose);
@@ -34,15 +37,6 @@ public final class LocalAppearanceLayer extends RenderLayer<AvatarRenderState, P
                 switch (joint) {
                     case HEAD -> model.head.translateAndRotate(pose);
                     case BODY -> model.body.translateAndRotate(pose);
-                    case RIGHT_HAND, LEFT_HAND -> {
-                        boolean left = joint == Joint.LEFT_HAND;
-                        if (appearance.slamaon$handOccupied(left)) {
-                            model.body.translateAndRotate(pose);
-                            pose.translate((left ? 7 : -7) / 16f, .95f, .15f);
-                            pose.rotate(com.mojang.math.Axis.ZP, left ? .55f : -.55f);
-                            pose.scale(.68f, .68f, .68f);
-                        } else hand(pose, left ? model.leftArm : model.rightArm, left);
-                    }
                     case SHOULDER -> {
                         model.body.translateAndRotate(pose);
                         pose.translate(-9 / 16f, -1 / 16f, 0.5f / 16f);
@@ -55,9 +49,19 @@ public final class LocalAppearanceLayer extends RenderLayer<AvatarRenderState, P
         }
     }
 
-    public static void hand(PoseStack pose, net.minecraft.client.model.geom.ModelPart arm, boolean left) {
-        arm.translateAndRotate(pose);
-        pose.translate((left ? 1 : -1) / 16f, 9.5f / 16f, -1.5f / 16f);
-        pose.rotate(com.mojang.math.Axis.XP, -.8f);
+    private void submitHand(PoseStack pose, SubmitNodeCollector collector, int light,
+                            AvatarRenderState state, Cosmetic item, boolean left) {
+        if (item == null) return;
+        var model = getParentModel();
+        pose.pushPose();
+        try {
+            model.root().translateAndRotate(pose);
+            (left ? model.leftArm : model.rightArm).translateAndRotate(pose);
+            pose.translate((left ? 1 : -1) / 16f, 9.5f / 16f, -1.5f / 16f);
+            pose.rotate(com.mojang.math.Axis.XP, 1.15f);
+            CosmeticModel.submit(item, pose, collector, light, state.outlineColor);
+        } finally {
+            pose.popPose();
+        }
     }
 }

@@ -2,16 +2,14 @@ package dev.slamaon.menu.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.slamaon.menu.CosmeticCatalog.Slot;
+import dev.slamaon.menu.HeldAppearance;
 import dev.slamaon.menu.CosmeticModel;
-import dev.slamaon.menu.WardrobeOutfit;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
 import net.minecraft.client.renderer.state.level.PlayerRenderState;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
@@ -29,8 +27,7 @@ public abstract class FirstPersonCosmeticMixin {
                                               InteractionHand hand, float swing, ItemStack stack, float equip,
                                               PoseStack handPose, SubmitNodeCollector handCollector, int handLight) {
         var player = Minecraft.getInstance().player;
-        var slot = slot(stack);
-        var item = player != null && slot != null ? WardrobeOutfit.get(slot) : null;
+        var item = player == null ? null : HeldAppearance.resolve(stack);
         if (item == null) {
             original.submit(pose, collector, light, overlay, outline);
             return;
@@ -47,10 +44,4 @@ public abstract class FirstPersonCosmeticMixin {
         }
     }
 
-    private static Slot slot(ItemStack stack) {
-        if (stack.is(ItemTags.SWORDS)) return Slot.SWORD;
-        if (stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.AXES) || stack.is(ItemTags.SHOVELS)
-            || stack.is(ItemTags.HOES)) return Slot.TOOL;
-        return null;
-    }
 }

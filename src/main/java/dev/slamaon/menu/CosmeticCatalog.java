@@ -8,7 +8,14 @@ import java.util.Map;
 public final class CosmeticCatalog {
     public enum Slot {
         HAT("Шапки"), WINGS("Крылья"), CAPE("Плащи"), SWORD("Мечи"),
-        TOOL("Инструменты"), PET("Питомцы");
+        TOOL("Кирки"), AXE("Топоры"), SHOVEL("Лопаты"), HOE("Мотыги"), MACE("Булавы"), PET("Питомцы");
+
+        public boolean held() {
+            return switch (this) {
+                case SWORD, TOOL, AXE, SHOVEL, HOE, MACE -> true;
+                default -> false;
+            };
+        }
 
         public final String label;
         private final String key;
@@ -47,11 +54,11 @@ public final class CosmeticCatalog {
             "brass-rapier:Латунная рапира", "thorn:Шиповка",
             "tideblade:Прилив", "bloom-edge:Розовый шип",
             "prism-sword:Призма", "coal-cleaver:Угольный тесак");
-        add(Slot.TOOL, "frost-pick:Морозная кирка", "brass-axe:Латунный топор",
-            "ember-hammer:Угольный молот", "moon-sickle:Лунный серп",
-            "copper-drill:Медный бур", "hedge-shears:Садовые ножницы",
-            "tide-spade:Лопата прилива", "orchid-rake:Садовые грабли",
-            "prism-compass:Компас геолога", "miners-lantern:Фонарь шахтёра");
+        add(Slot.TOOL, "frost-pick:Морозная кирка");
+        add(Slot.AXE, "brass-axe:Латунный топор");
+        add(Slot.SHOVEL, "tide-spade:Лопата прилива");
+        add(Slot.HOE, "moon-sickle:Лунный серп");
+        add(Slot.MACE, "ember-hammer:Угольный молот");
         add(Slot.PET, "snow-bun:Снежный кролик", "leaf-owl:Лесная сова",
             "ember-fox:Огненный лис", "moon-bat:Лунный нетопырь",
             "brass-bee:Латунный шмель", "green-frog:Мшистая лягушка",
@@ -76,7 +83,11 @@ public final class CosmeticCatalog {
                 case WINGS -> wings(i);
                 case CAPE -> cape(i);
                 case SWORD -> sword(i);
-                case TOOL -> tool(i);
+                case TOOL -> tool(0);
+                case AXE -> tool(1);
+                case SHOVEL -> tool(6);
+                case HOE -> tool(3);
+                case MACE -> tool(2);
                 case PET -> pet(i);
             };
             Cosmetic cosmetic = new Cosmetic(slot, entry[0], entry[1], i, List.copyOf(boxes));

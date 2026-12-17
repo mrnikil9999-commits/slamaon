@@ -1,20 +1,14 @@
 package dev.slamaon.menu.mixin;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import dev.slamaon.menu.CosmeticCatalog.Slot;
-import dev.slamaon.menu.CosmeticModel;
 import dev.slamaon.menu.LocalAppearanceLayer;
-import dev.slamaon.menu.WardrobeOutfit;
+import dev.slamaon.menu.HeldAppearance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.ClientAvatarEntity;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -38,30 +32,17 @@ public abstract class LocalAvatarRendererMixin<T extends Avatar & ClientAvatarEn
         var player = Minecraft.getInstance().player;
         var appearance = (LocalAppearanceLayer.LocalState) (Object) state;
         if (player == null || avatar != player) {
-            appearance.slamaon$setLocal(false, false, false);
+            appearance.slamaon$setLocal(false, null, null);
             return;
         }
         boolean leftMain = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
-        boolean main = !player.getMainHandItem().isEmpty();
-        boolean off = !player.getOffhandItem().isEmpty();
-        appearance.slamaon$setLocal(true, leftMain ? main : off, leftMain ? off : main);
-    }
-
-    @Inject(method="renderHand", at=@At("RETURN"), require=0)
-    private void slamaon$hand(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin,
-                              ModelPart arm, boolean sleeve, CallbackInfo ci) {
-        boolean left = arm == getModel().leftArm;
-        var item = WardrobeOutfit.get(left ? Slot.TOOL : Slot.SWORD);
-        var player = Minecraft.getInstance().player;
-        if (item == null || player == null) return;
-        boolean main = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT) == left;
-        if (!(main ? player.getMainHandItem() : player.getOffhandItem()).isEmpty()) return;
-        pose.pushPose();
-        try {
-            LocalAppearanceLayer.hand(pose, arm, left);
-            CosmeticModel.submit(item, pose, collector, light, 0);
-        } finally {
-            pose.popPose();
-        }
+        var main = HeldAppearance.resolve(player.getMainHandItem());
+        var off = HeldAppearance.resolve(player.getOffhandItem());
+        var left = leftMain ? main : off;
+        var right = leftMain ? off : main;
+        appearance.slamaon$setLocal(true, left, right);
+        // Only clear the extracted visual, never mutate either inventory stack.
+        if (left != null) state.leftHandItem.clear();
+        if (right != null) state.rightHandItem.clear();
     }
 }

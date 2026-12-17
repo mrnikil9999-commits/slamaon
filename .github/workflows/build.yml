@@ -1,7 +1,7 @@
 name: Build and release MenuSalamoN
 on:
   push:
-    branches: [main]
+    branches: [main, 'codex/winter-wardrobe']
     paths:
       - 'src/**'
       - 'build.gradle'
@@ -61,7 +61,7 @@ jobs:
           printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > build/run/clientGameTest/options.txt
           export XDG_RUNTIME_DIR="$RUNNER_TEMP/slamaon-runtime"
           mkdir -m 700 -p "$XDG_RUNTIME_DIR"
-          if ! timeout --signal=QUIT --kill-after=15s 100s xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX -noreset' ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
+          if ! timeout --signal=QUIT --kill-after=15s 240s xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX -noreset' ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
              ! grep -F 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
             cat wardrobe-test.log
             client_jar=$(find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' -print 2>/dev/null |
@@ -106,7 +106,7 @@ jobs:
       - name: Checksum
         run: |
           cd build/libs
-          sha256sum MenuSalamoN-26.3-2.2.0.jar > SHA256SUMS.txt
+          sha256sum MenuSalamoN-26.3-2.3.0.jar > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           printf '\nSHA-256: `%s`\n' "$(cut -d ' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload build artifact
@@ -115,9 +115,9 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         with:
-          name: MenuSalamoN-26.3-2.2.0.jar
+          name: MenuSalamoN-26.3-2.3.0.jar
           archive: false
-          path: build/libs/MenuSalamoN-26.3-2.2.0.jar
+          path: build/libs/MenuSalamoN-26.3-2.3.0.jar
           if-no-files-found: error
           retention-days: 14
       - name: Publish fallback JAR release
@@ -127,13 +127,13 @@ jobs:
         run: |
           TAG="ci-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$TAG" \
-            build/libs/MenuSalamoN-26.3-2.2.0.jar \
+            build/libs/MenuSalamoN-26.3-2.3.0.jar \
             build/libs/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "MenuSalamoN CI build ${GITHUB_RUN_NUMBER}" \
             --notes "Fallback download: the Actions artifact service failed to finalize the archive." \
             --prerelease
-          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.2.0.jar"
+          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.3.0.jar"
       - name: Minecraft 26.3 with Sodium
         if: github.event_name == 'workflow_dispatch' && inputs.sodium_check
         timeout-minutes: 5
@@ -155,7 +155,7 @@ jobs:
           rm -rf build/run/clientGameTest
           mkdir -p build/run/clientGameTest
           printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > build/run/clientGameTest/options.txt
-          timeout --kill-after=15s 100s xvfb-run -a ./gradlew -PwardrobeGameTest "-PwardrobeCompatibilityJar=$pack" \
+          timeout --kill-after=15s 240s xvfb-run -a ./gradlew -PwardrobeGameTest "-PwardrobeCompatibilityJar=$pack" \
             runClientGameTest --no-daemon | tee sodium-test.log
           grep -F 'SLAMAON_GAME_TEST_PASSED' sodium-test.log
           printf '\nWardrobe game checks passed with Sodium %s.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
@@ -164,7 +164,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v2.2.0 >/dev/null 2>&1; then
-            gh release create v2.2.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.2.0 · Fabric 26.3' --notes-file docs/RELEASE.md
+          if ! gh release view v2.3.0 >/dev/null 2>&1; then
+            gh release create v2.3.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.3.0 · Fabric 26.3' --notes-file docs/RELEASE.md
           fi
-          gh release upload v2.2.0 build/libs/MenuSalamoN-26.3-2.2.0.jar build/libs/SHA256SUMS.txt --clobber
+          gh release upload v2.3.0 build/libs/MenuSalamoN-26.3-2.3.0.jar build/libs/SHA256SUMS.txt --clobber

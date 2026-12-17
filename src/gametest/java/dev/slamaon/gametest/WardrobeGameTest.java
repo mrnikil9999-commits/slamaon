@@ -73,8 +73,14 @@ public final class WardrobeGameTest implements FabricClientGameTest {
                 rendered.clear();
                 client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             });
-            context.waitFor(client -> rendered.containsAll(EnumSet.allOf(Slot.class)));
+            context.waitFor(client -> rendered.containsAll(EnumSet.of(Slot.HAT, Slot.WINGS, Slot.CAPE, Slot.PET)));
+            context.runOnClient(client -> require(rendered.stream().noneMatch(Slot::held), "Phantom held item"));
+            world.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:iron_pickaxe");
+            world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:iron_axe");
+            context.waitFor(client -> rendered.contains(Slot.AXE) && rendered.contains(Slot.TOOL));
             context.takeScreenshot("outfit-third-person");
+            world.getServer().runCommand("item replace entity @a weapon.offhand with minecraft:air");
+            context.waitFor(client -> client.player.getOffhandItem().isEmpty());
 
             world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:iron_sword");
             context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_SWORD));
