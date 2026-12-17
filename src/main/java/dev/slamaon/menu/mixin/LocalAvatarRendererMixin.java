@@ -42,7 +42,7 @@ public abstract class LocalAvatarRendererMixin<T extends Avatar & ClientAvatarEn
         var right = leftMain ? off : main;
         appearance.slamaon$setLocal(true, left, right);
         // Only clear the extracted visual, never mutate either inventory stack.
-        if (left != null) state.leftHandItem.clear();
-        if (right != null) state.rightHandItem.clear();
+        if (left != null) state.getItemHeldByArm(net.minecraft.world.entity.HumanoidArm.LEFT).clear();
+        if (right != null) state.getItemHeldByArm(net.minecraft.world.entity.HumanoidArm.RIGHT).clear();
     }
 }
