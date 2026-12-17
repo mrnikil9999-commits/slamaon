@@ -16,6 +16,7 @@
     "LocalAvatarRendererMixin",
     "PauseWardrobeMixin",
     "FirstPersonCosmeticMixin",
+    "WardrobeItemModelMixin",
     "TextureReadinessAccessor"
   ],
   "injectors": {

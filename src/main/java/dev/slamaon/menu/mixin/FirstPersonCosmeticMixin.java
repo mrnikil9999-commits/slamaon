@@ -28,7 +28,7 @@ public abstract class FirstPersonCosmeticMixin {
                                               PoseStack handPose, SubmitNodeCollector handCollector, int handLight) {
         var player = Minecraft.getInstance().player;
         var item = player == null ? null : HeldAppearance.resolve(stack);
-        if (item == null) {
+        if (item == null || item.imported()) {
             original.submit(pose, collector, light, overlay, outline);
             return;
         }
@@ -36,7 +36,8 @@ public abstract class FirstPersonCosmeticMixin {
         boolean left = (hand == InteractionHand.MAIN_HAND) == (player.getMainArm() == HumanoidArm.LEFT);
         pose.pushPose();
         try {
-            pose.rotate(Axis.XP, -.52f);
+            pose.rotate(Axis.XP, 2.62f);
+            pose.scale(.78f,.78f,.78f);
             pose.rotate(Axis.YP, left ? -.22f : .22f);
             CosmeticModel.submit(item, pose, collector, light, outline);
         } finally {

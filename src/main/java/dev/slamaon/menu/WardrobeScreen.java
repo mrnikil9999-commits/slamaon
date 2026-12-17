@@ -13,14 +13,14 @@ import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
 
 public final class WardrobeScreen extends Screen {
-    private static final Slot[] SLOTS = Slot.values();
+    private static final Slot[] SLOTS = CosmeticCatalog.tabs();
     private static final int TAB_COUNT = SLOTS.length + 1;
     private final Screen parent;
     private final SakuraScene scene = new SakuraScene();
     private int tab, page;
     private int x, y, w, h, ax, ay, aw, ah, gx, gy, gw, gh;
     private int pageSize, pages;
-    private long opened;
+    private long opened, equippedAt;
     private float rotation;
     private AccountSkinWidget avatar;
 
@@ -36,14 +36,15 @@ public final class WardrobeScreen extends Screen {
         x = (width - w) / 2;
         y = (height - h) / 2;
         int inset = 6;
-        int columns = (TAB_COUNT+1)/2;
+        int bands = TAB_COUNT>12 && w<480 ? 3 : 2;
+        int columns = (TAB_COUNT+bands-1)/bands;
         int top = h < 190 ? 20 : 28;
-        int tabHeight = h < 210 ? 15 : 21;
+        int tabHeight = h < 210 ? 14 : bands==3 ? 17 : 21;
         int tabsY = y + top;
         for (int i = 0; i < TAB_COUNT; i++) {
             int target = i;
             int row = i / columns, col = i % columns;
-            int count = row == 0 ? columns : TAB_COUNT-columns;
+            int count = Math.min(columns,TAB_COUNT-row*columns);
             int left = x + inset + col*(w-2*inset+2)/count;
             int right = x + inset + (col+1)*(w-2*inset+2)/count;
             var button = addRenderableWidget(new Card(left, tabsY+row*(tabHeight+2), right-left-2, tabHeight,
@@ -59,7 +60,7 @@ public final class WardrobeScreen extends Screen {
             button.setTooltip(Tooltip.create(button.getMessage()));
         }
 
-        int contentY = tabsY + tabHeight*2 + 7;
+        int contentY = tabsY + (tabHeight+2)*bands + 3;
         int bottom = y + h - 24;
         boolean side = w >= 260 || h < 245;
         ax = x + inset;
@@ -105,7 +106,7 @@ public final class WardrobeScreen extends Screen {
     private void cosmetics(int bottom) {
         Slot slot = SLOTS[tab - 1];
         var items = CosmeticCatalog.forSlot(slot);
-        int cols = gw >= 210 ? 3 : 2;
+        int cols = gw >= 285 && items.size()>12 ? 4 : gw >= 210 ? 3 : 2;
         int cell = (gw + 3) / cols;
         int usable = gh - 19;
         int rowHeight = usable >= 44 ? Math.min(63, usable / Math.max(1,usable/44)) : Math.max(15,usable);
@@ -118,11 +119,12 @@ public final class WardrobeScreen extends Screen {
             var card = addRenderableWidget(new Card(gx + i % cols * cell, gy + i / cols * rowHeight,
                 cell - 3, rowHeight - 3, item.label(), item,
                 () -> {
+                    equippedAt = System.nanoTime();
                     WardrobeOutfit.equip(slot, item);
                     updateSelection(slot);
                 }, item.equals(WardrobeOutfit.get(slot)), MenuSounds.EQUIP));
             String hint = slot.held() ? " • В руке только для категории «" + slot.label + "»" : "";
-            card.setTooltip(Tooltip.create(Component.literal(item.label() + hint)));
+            card.setTooltip(Tooltip.create(Component.literal(item.collection() + " • " + item.label() + hint)));
         }
         int prevW = 21;
         var prev = card(gx, bottom - 16, prevW, 14, "‹", () -> changePage(-1), MenuSounds.TAB);
@@ -170,6 +172,27 @@ public final class WardrobeScreen extends Screen {
             MenuArt.text(g, (page + 1) + "/" + pages, gx + (gw + 4) / 2, gy + gh - 12, .68f, 0xffaabdb2, true);
         }
         super.extractRenderState(g, mx, my, delta);
+        if (tab == 0) return;
+        var chosen = WardrobeOutfit.get(SLOTS[tab-1]);
+        if (chosen == null) return;
+        float age = SlamaonClient.settings.animations
+            ? Math.clamp((System.nanoTime()-equippedAt)/520_000_000f,0,1) : 1;
+        if (age<1) {
+            int lineY = ay+4+(int)((ah-25)*(1-age));
+            g.fillGradient(ax+3,lineY-3,ax+aw-3,lineY+2,0x0053ffeb,MenuArt.fade(0xcb94ffff,1-age));
+            for(int i=0;i<6;i++) {
+                int px=ax+4+(aw-12)*(i*13%17)/17;
+                MenuArt.image(g,WinterPanel.STAR,px,lineY+2+i%3,6,6,1-age);
+            }
+        }
+        if (chosen.imported()) {
+            int size = Math.round(Math.min(aw/3,(ah-24)/2)*(.9f+.1f*age+.19f*(float)Math.sin(age*Math.PI)));
+            int ix=ax+aw-size-4, iy=ay+ah-size-22;
+            WinterPanel.draw(g,ix-1,iy-1,size+2,size+2,1,0,true);
+            WardrobeItems.icon(g,chosen,ix,iy,size,1);
+        }
+        var label=chosen.label();
+        MenuArt.text(g,label,ax+aw/2f,ay+ah-13,Math.min(.78f,(aw-54f)/Math.max(1,MenuArt.width(label))),0xfff7f3bf,true);
     }
 
     @Override public void extractBackground(GuiGraphicsExtractor g, int x, int y, float delta) {}
@@ -221,21 +244,30 @@ public final class WardrobeScreen extends Screen {
             String text = getMessage().getString();
             int tint = active ? 0xfff3fbf7 : 0xff91a2a3;
             if (item != null && bh >= 33) {
-                int size = Math.round(Math.min(42, bh - 13)*(.82f+.18f*fade));
-                MenuArt.image(g, CosmeticModel.icon(item), bx + (bw - size) / 2, by + 2 - Math.round(hover), size, size, fade);
+                int accent = switch(item.collection()) {
+                    case "Vuzj" -> 0xffff717b;
+                    case "Ciso" -> 0xff6dffbb;
+                    case "Majestica" -> 0xffdca2ff;
+                    default -> 0xff98e8ff;
+                };
+                g.fill(bx+2,by+2,bx+4,by+bh-2,accent);
+                float elapsed = Math.clamp((now-selectedAt)/370_000_000f,0,1);
+                float bounce = selected && anim ? (float)Math.sin(elapsed*Math.PI) : 0;
+                int size = Math.round(Math.min(42, bh - 14)*(.82f+.14f*fade+.04f*hover+.06f*bounce));
+                WardrobeItems.icon(g, item, bx + (bw - size) / 2, by + 2 - Math.round(hover), size, fade);
                 MenuArt.text(g, text, bx + bw / 2f, by + bh - 9, Math.min(.72f, (bw - 6f) / MenuArt.width(text)), MenuArt.fade(tint,fade), true);
             } else {
                 int leading = 0;
                 if (tabIndex>=0 && bw>=70) {
                     int size = Math.min(16,bh-4);
-                    var icon = tabIndex==0 ? WinterPanel.STAR :
-                        CosmeticModel.icon(CosmeticCatalog.forSlot(SLOTS[tabIndex-1]).getFirst());
-                    MenuArt.image(g,icon,bx+3,by+(bh-size)/2,size,size);
+                    if (tabIndex==0) MenuArt.image(g,WinterPanel.STAR,bx+3,by+(bh-size)/2,size,size);
+                    else WardrobeItems.icon(g,CosmeticCatalog.forSlot(SLOTS[tabIndex-1]).getFirst(),
+                        bx+3,by+(bh-size)/2,size,1);
                     leading=size+4;
                 }
                 if (item != null && bw >= 40) {
                     int size = Math.min(17, bh - 3);
-                    MenuArt.image(g, CosmeticModel.icon(item), bx + 2, by + (bh - size) / 2, size, size, fade);
+                    WardrobeItems.icon(g, item, bx + 2, by + (bh - size) / 2, size, fade);
                     leading = size + 2;
                 }
                 float scale = Math.min(.8f, (bw - leading - 5f) / Math.max(1, MenuArt.width(text)));

@@ -17,6 +17,13 @@ public final class HeldAppearance {
         if (stack.is(ItemTags.SHOVELS)) return WardrobeOutfit.get(Slot.SHOVEL);
         if (stack.is(ItemTags.HOES)) return WardrobeOutfit.get(Slot.HOE);
         if (stack.is(Items.MACE)) return WardrobeOutfit.get(Slot.MACE);
+        if (stack.is(ItemTags.SPEARS)) return WardrobeOutfit.get(Slot.SPEAR);
+        if (stack.is(Items.TRIDENT)) return WardrobeOutfit.get(Slot.TRIDENT);
+        if (stack.is(Items.BOW)) return WardrobeOutfit.get(Slot.BOW);
+        if (stack.is(Items.CROSSBOW)) return WardrobeOutfit.get(Slot.CROSSBOW);
+        if (stack.is(Items.FISHING_ROD)) return WardrobeOutfit.get(Slot.ROD);
+        if (stack.is(Items.CARROT_ON_A_STICK)) return WardrobeOutfit.get(Slot.CARROT);
+        if (stack.is(Items.WARPED_FUNGUS_ON_A_STICK)) return WardrobeOutfit.get(Slot.FUNGUS);
         return null;
     }
 }

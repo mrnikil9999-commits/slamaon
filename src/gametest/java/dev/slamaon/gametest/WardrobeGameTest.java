@@ -42,7 +42,8 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             "The tested mod must originate from the packaged JAR: " + origin.getPaths());
         context.waitForScreen(SakuraTitleScreen.class);
         context.runOnClient(client -> {
-            for (Slot slot : Slot.values()) for (var item : CosmeticCatalog.forSlot(slot)) {
+            for (Slot slot : CosmeticCatalog.tabs()) for (var item : CosmeticCatalog.forSlot(slot)) {
+                if (item.imported()) continue;
                 var preview = CosmeticModel.preview(item, 0, 0, 0);
                 preview.setupAnim(net.minecraft.util.Unit.INSTANCE);
                 require(client.getResourceManager().getResource(preview.texture()).isPresent(), item.id());
@@ -54,7 +55,7 @@ public final class WardrobeGameTest implements FabricClientGameTest {
         checkResourceReload(context);
         press(context, "ГАРДЕРОБ");
         context.waitForScreen(WardrobeScreen.class);
-        for (Slot slot : Slot.values()) {
+        for (Slot slot : CosmeticCatalog.tabs()) {
             var item = CosmeticCatalog.forSlot(slot).getFirst();
             press(context, slot.label);
             press(context, item.label());
@@ -110,6 +111,22 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             context.waitFor(client -> rendered.contains(Slot.SWORD));
             for (int i=0;i<15;i++) context.waitTick();
             context.takeScreenshot("sword-first-person");
+            context.runOnClient(client -> {
+                var fixture = CosmeticCatalog.find(Slot.SWORD, "fixture_wand");
+                require(fixture != null && fixture.imported(), "Missing model fixture");
+                WardrobeOutfit.equip(Slot.SWORD,fixture);
+            });
+            for (int i=0;i<8;i++) context.waitTick();
+            context.takeScreenshot("native-model-first");
+            context.runOnClient(client -> client.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            for (int i=0;i<8;i++) context.waitTick();
+            context.takeScreenshot("native-model-third");
+            context.runOnClient(client -> {
+                require(client.player.getMainHandItem().is(Items.IRON_SWORD), "Changed inventory");
+                client.options.setCameraType(CameraType.FIRST_PERSON);
+                rendered.clear();
+            });
+            for (int i=0;i<5;i++) context.waitTick();
             context.runOnClient(client -> require(!rendered.contains(Slot.HAT) && !rendered.contains(Slot.WINGS),
                 "Head and back accessories were rendered in first person"));
 

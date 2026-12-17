@@ -38,6 +38,8 @@ public abstract class LocalAvatarRendererMixin<T extends Avatar & ClientAvatarEn
         boolean leftMain = player.getMainArm() == net.minecraft.world.entity.HumanoidArm.LEFT;
         var main = HeldAppearance.resolve(player.getMainHandItem());
         var off = HeldAppearance.resolve(player.getOffhandItem());
+        if (main != null && main.imported()) main=null;
+        if (off != null && off.imported()) off=null;
         var left = leftMain ? main : off;
         var right = leftMain ? off : main;
         appearance.slamaon$setLocal(true, left, right);

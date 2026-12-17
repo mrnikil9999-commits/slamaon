@@ -8,12 +8,14 @@ import java.util.Map;
 public final class CosmeticCatalog {
     public enum Slot {
         HAT("Шапки"), WINGS("Крылья"), CAPE("Плащи"), SWORD("Мечи"),
-        TOOL("Кирки"), AXE("Топоры"), SHOVEL("Лопаты"), HOE("Мотыги"), MACE("Булавы"), PET("Питомцы");
+        TOOL("Кирки"), AXE("Топоры"), SHOVEL("Лопаты"), HOE("Мотыги"), MACE("Булавы"), PET("Питомцы"),
+        SPEAR("Копья"), TRIDENT("Трезубцы"), BOW("Луки"), CROSSBOW("Арбалеты"),
+        ROD("Удочки"), CARROT("Морковь"), FUNGUS("Гриб");
 
         public boolean held() {
             return switch (this) {
-                case SWORD, TOOL, AXE, SHOVEL, HOE, MACE -> true;
-                default -> false;
+                case HAT, WINGS, CAPE, PET -> false;
+                default -> true;
             };
         }
 
@@ -31,7 +33,15 @@ public final class CosmeticCatalog {
 
     public record Box(Joint joint, Motion motion, int material, float x, float y, float z,
                       float width, float height, float depth) {}
-    public record Cosmetic(Slot slot, String id, String label, int style, List<Box> boxes) {}
+    public record Cosmetic(Slot slot, String id, String label, int style, List<Box> boxes) {
+        public boolean imported() { return boxes.isEmpty(); }
+        public String collection() {
+            if (id.startsWith("majestica_")) return "Majestica";
+            if (id.startsWith("vuzj_")) return "Vuzj";
+            if (id.startsWith("ciso_")) return "Ciso";
+            return "Зима";
+        }
+    }
 
     private static final Map<Slot, List<Cosmetic>> ITEMS = new LinkedHashMap<>();
     private static final Map<String, Cosmetic> BY_ID = new LinkedHashMap<>();
@@ -48,6 +58,32 @@ public final class CosmeticCatalog {
         add(Slot.HOE, "ginger:Пряник", "tundra:Тундра", "midnight:Полночь");
         add(Slot.MACE, "bell:Куранты", "iceberg:Айсберг", "nova:Сверхновая");
         add(Slot.PET, "frosty:Снеговик", "pingu:Пингвин", "hare:Беляк", "parcel:Подарок");
+        for (Slot slot : Slot.values()) ITEMS.putIfAbsent(slot,List.of());
+        readCollection();
+    }
+
+    private static void readCollection() {
+        try (var stream = CosmeticCatalog.class.getResourceAsStream("/slamaon-collection.tsv")) {
+            if (stream == null) return;
+            var reader = new java.io.BufferedReader(new java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8));
+            var groups = new java.util.EnumMap<Slot, List<Cosmetic>>(Slot.class);
+            for (String line; (line=reader.readLine())!=null;) {
+                String[] row = line.split("\t");
+                if (row.length!=4 || !row[1].matches("[a-z0-9_]+") || row[2].isBlank()) continue;
+                Slot slot = Slot.valueOf(row[0]);
+                if (!slot.held() || BY_ID.containsKey(row[1])) continue;
+                var entry = new Cosmetic(slot,row[1],row[2],0,List.of());
+                groups.computeIfAbsent(slot,key -> new ArrayList<>(ITEMS.get(key))).add(entry);
+                BY_ID.put(entry.id(),entry);
+            }
+            groups.forEach((key,group)->ITEMS.put(key,List.copyOf(group)));
+        } catch (java.io.IOException | IllegalArgumentException error) {
+            System.getLogger("slamaon").log(System.Logger.Level.WARNING,"Invalid optional wardrobe collection",error);
+        }
+    }
+
+    public static Slot[] tabs() {
+        return java.util.Arrays.stream(Slot.values()).filter(slot -> !ITEMS.get(slot).isEmpty()).toArray(Slot[]::new);
     }
 
     private CosmeticCatalog() {}

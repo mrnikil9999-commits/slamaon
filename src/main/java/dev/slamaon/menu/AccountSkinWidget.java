@@ -76,6 +76,7 @@ public final class AccountSkinWidget extends AbstractWidget {
             WardrobePreviewRenderer.draw(g, () -> {
                 g.skin(model, texture, drawingScale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
                 for (var item : outfit) {
+                    if (item.imported()) continue;
                     if (item.slot().held() && item.slot()!=CosmeticCatalog.Slot.SWORD && item.slot()!=tool) continue;
                     var accessory = CosmeticModel.preview(item, headX, headY, model.bob);
                     if (!MenuArt.textureReady(accessory.texture())) continue;

@@ -47,18 +47,6 @@ jobs:
             exit 1
           fi
           cat gradle-build.log
-      - name: Verify client rendering signatures
-        run: |
-          find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' | while read -r candidate; do
-            if jar tf "$candidate" | grep -Fx 'net/minecraft/client/renderer/entity/state/AvatarRenderState.class' >/dev/null; then
-              javap -p -c -classpath "$candidate" net.minecraft.client.renderer.item.ItemModelResolver
-              javap -p -classpath "$candidate" net.minecraft.client.gui.GuiGraphicsExtractor | grep -i item
-              javap -p -classpath "$candidate" net.minecraft.world.item.Items | grep -E 'SPEAR|FISHING_ROD'
-              javap -p -classpath "$candidate" net.minecraft.tags.ItemTags | grep SPEAR || true
-              javap -p -classpath "$candidate" net.minecraft.core.component.DataComponents | grep ITEM_MODEL
-              break
-            fi
-          done
       - name: Minecraft 26.3 wardrobe game test
         timeout-minutes: 8
         env:
