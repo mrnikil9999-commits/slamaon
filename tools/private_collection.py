@@ -102,6 +102,8 @@ def main(base,folder,dest):
         if '/items/' in name:
             for ns,path in re.findall(r'"(slamaon_[a-z]+):(item/[^"]+)"',data.decode()):
                 assert 'assets/'+ns+'/models/'+path+'.json' in out,(name,path)
+    from model_icons import bake
+    bake(out,entries)
     out['slamaon-collection.tsv']=''.join('\t'.join(row)+'\n' for row in entries).encode()
     if dest.exists(): raise FileExistsError(dest)
     with zipfile.ZipFile(base) as jar:

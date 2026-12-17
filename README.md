@@ -26,9 +26,10 @@
 
 ## Дополнительные коллекции для личной игры
 
-В открытом репозитории нет сторонних коллекций. Владелец оригинальных ZIP может добавить их локально. Для Vuzj Christmas Tools, Ciso Hungry All Tools и Blades of Majestica положите три архива в одну папку packs и запустите после сборки на Python 3.10+ следующую команду.
+В открытом репозитории нет сторонних коллекций. Владелец оригинальных ZIP может добавить их локально. Для Vuzj Christmas Tools, Ciso Hungry All Tools и Blades of Majestica положите три архива в одну папку packs и запустите после сборки на Python 3.10+ с Pillow и NumPy следующие команды.
 
 ```sh
+python -m pip install Pillow numpy
 python tools/private_collection.py build/libs/MenuSalamoN-26.3-2.3.0.jar packs MenuSalamoN-26.3-2.3.0-Personal.jar
 ```
 

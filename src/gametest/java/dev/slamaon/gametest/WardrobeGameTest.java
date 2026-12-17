@@ -130,6 +130,12 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             for (int i=0;i<8;i++) context.waitTick();
             context.takeScreenshot("native-model-third");
             context.runOnClient(client -> {
+                WardrobeOutfit.equip(Slot.SWORD, null);
+                client.options.setCameraType(CameraType.FIRST_PERSON);
+            });
+            for(int i=0;i<10;i++) context.waitTick();
+            context.takeScreenshot("resource-pack-restored");
+            context.runOnClient(client -> {
                 require(client.player.getMainHandItem().is(Items.IRON_SWORD), "Changed inventory");
                 client.options.setCameraType(CameraType.FIRST_PERSON);
                 rendered.clear();
