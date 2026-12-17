@@ -1,154 +1,148 @@
 package dev.slamaon.menu;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.SkinTextureDownloader;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.player.PlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelType;
-import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.world.entity.player.PlayerSkin;
 
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
-import java.util.concurrent.atomic.AtomicLong;
 
 public final class LocalSkin {
-    private static final int MAX_BYTES=4*1024*1024;
-    private static final Object LOCK=new Object();
-    private static final AtomicLong GENERATION=new AtomicLong();
+    private static final int MAX_BYTES = 4 * 1024 * 1024;
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("menusalamon/skin.png");
+    private static final long PNG = 0x89504e470d0a1a0aL;
     private static volatile PlayerSkin skin;
-    private static volatile boolean started;
+    private static boolean started;
+    private static volatile int revision;
 
-    private static Path target() {
-        return FabricLoader.getInstance().getConfigDir().resolve("menusalamon/skin.png");
-    }
+    private LocalSkin() {}
 
-    private static PlayerModelType selectedModel() {
-        return SlamaonClient.settings.localSlim?PlayerModelType.SLIM:PlayerModelType.WIDE;
-    }
-
-    public static PlayerSkin current() {
-        if(!started) {
-            started=true;
-            Path saved=target();
-            if(Files.isRegularFile(saved))load(saved);
+    public static synchronized PlayerSkin current() {
+        if (!started) {
+            started = true;
+            if (Files.isRegularFile(FILE)) load(FILE).exceptionally(error -> {
+                SlamaonClient.LOG.warn("Could not load the saved local skin", error);
+                return null;
+            });
         }
         refreshModel();
         return skin;
     }
 
-    /** Rebuilds the immutable PlayerSkin while retaining the already downloaded texture. */
-    public static void refreshModel() {
-        synchronized(LOCK) {
-            PlayerSkin current=skin;
-            PlayerModelType wanted=selectedModel();
-            if(current!=null&&current.model()!=wanted) {
-                skin=PlayerSkin.insecure(current.body(),null,null,wanted);
-            }
+    public static synchronized void refreshModel() {
+        PlayerSkin current = skin;
+        if (current != null && current.model() != selectedModel()) {
+            skin = PlayerSkin.insecure(current.body(), null, null, selectedModel());
         }
     }
 
-    /** Invalidates any pending file copy or texture download without clearing the current skin. */
-    public static void cancelPending() {
-        GENERATION.incrementAndGet();
+    public static synchronized void cancelPending() { revision++; }
+
+    private static PlayerModelType selectedModel() {
+        return SlamaonClient.settings.localSlim ? PlayerModelType.SLIM : PlayerModelType.WIDE;
     }
 
-    public static CompletableFuture<Void> load(Path source) {
-        long generation=GENERATION.incrementAndGet();
-        var mc=Minecraft.getInstance();
-        Path destination=target();
-
-        return CompletableFuture.supplyAsync(() -> prepare(source,destination))
-            .thenCompose(temp -> {
-                if(generation!=GENERATION.get()) {
-                    deleteQuietly(temp);
-                    return CompletableFuture.<Void>failedFuture(new CancellationException("Skin load cancelled"));
+    public static synchronized CompletableFuture<Void> load(Path source) {
+        Minecraft client = Minecraft.getInstance();
+        started = true;
+        int request = ++revision;
+        var id = Identifier.fromNamespaceAndPath("slamaon", "local_skin/" + request);
+        return CompletableFuture.supplyAsync(() -> stage(source))
+            .thenCompose(staged -> {
+                if (request != revision) {
+                    delete(staged);
+                    return CompletableFuture.failedFuture(new CancellationException("Skin load cancelled"));
                 }
-
                 try {
-                    return new SkinTextureDownloader(mc.getProxy(),mc.getTextureManager(),mc)
-                        .downloadAndRegisterSkin(Identifier.fromNamespaceAndPath("slamaon","local_skin"),
-                            temp,temp.toUri().toString(),true)
-                        .thenAccept(texture -> {
-                            synchronized(LOCK) {
-                                if(generation!=GENERATION.get())return;
-                                try {
-                                    Files.move(temp,destination,StandardCopyOption.REPLACE_EXISTING);
-                                } catch(IOException error) {
-                                    throw new CompletionException(error);
+                    var downloader = new SkinTextureDownloader(client.getProxy(), client.getTextureManager(), client);
+                    return downloader.downloadAndRegisterSkin(id, staged, staged.toUri().toString(), true)
+                        .handleAsync((registered, error) -> {
+                            try {
+                                if (error != null) throw new CompletionException(error);
+                                synchronized (LocalSkin.class) {
+                                    if (request != revision) {
+                                        client.getTextureManager().release(registered.texturePath());
+                                        throw new CancellationException("Skin load cancelled");
+                                    }
+                                    persist(staged);
+                                    release(client);
+                                    skin = PlayerSkin.insecure(registered, null, null, selectedModel());
                                 }
-                                skin=PlayerSkin.insecure(texture,null,null,selectedModel());
-                                started=true;
+                                return null;
+                            } catch (IOException e) {
+                                if (registered != null) client.getTextureManager().release(registered.texturePath());
+                                throw new CompletionException(e);
+                            } finally {
+                                delete(staged);
                             }
-                        }).whenComplete((ignored,error)->deleteQuietly(temp));
-                } catch(RuntimeException error) {
-                    deleteQuietly(temp);
-                    return CompletableFuture.<Void>failedFuture(error);
+                        }, client);
+                } catch (RuntimeException error) {
+                    delete(staged);
+                    return CompletableFuture.failedFuture(error);
                 }
             });
     }
 
-    private static Path prepare(Path source,Path destination) {
-        try {
-            byte[] bytes=readBounded(source);
-            validatePngBeforeDecode(bytes);
-            Files.createDirectories(destination.getParent());
-            Path temp=Files.createTempFile(destination.getParent(),"skin-",".png");
-            Files.write(temp,bytes);
-            return temp;
-        } catch(Exception error) {
-            throw new CompletionException(error);
-        }
+    public static synchronized void clear() {
+        revision++;
+        started = true;
+        release(Minecraft.getInstance());
+        delete(FILE);
     }
 
-    private static byte[] readBounded(Path source) throws IOException {
-        try(InputStream input=Files.newInputStream(source)) {
-            byte[] bytes=input.readNBytes(MAX_BYTES+1);
-            if(bytes.length>MAX_BYTES)throw new IllegalArgumentException("PNG не больше 4 МБ");
-            return bytes;
-        }
-    }
-
-    /** Read PNG header dimensions before NativeImage allocates its decoded pixel buffer. */
-    private static void validatePngBeforeDecode(byte[] bytes) throws IOException {
-        var readers=ImageIO.getImageReadersByFormatName("PNG");
-        if(!readers.hasNext())throw new IOException("PNG decoder unavailable");
-        ImageReader reader=readers.next();
-        try(ImageInputStream input=ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-            if(input==null)throw new IOException("Invalid PNG stream");
-            reader.setInput(input,true,true);
-            int width=reader.getWidth(0),height=reader.getHeight(0);
-            if(width!=64||(height!=64&&height!=32))
-                throw new IllegalArgumentException("Нужен PNG 64×64 или 64×32");
-            try(NativeImage decoded=NativeImage.read(bytes)) {
-                if(decoded.getWidth()!=64||(decoded.getHeight()!=64&&decoded.getHeight()!=32))
-                    throw new IllegalArgumentException("Нужен PNG 64×64 или 64×32");
+    private static Path stage(Path source) {
+        Path staged = null;
+        try (var input = Files.newInputStream(source)) {
+            byte[] data = input.readNBytes(MAX_BYTES + 1);
+            if (data.length < 24 || data.length > MAX_BYTES) throw new IOException("Invalid skin file size");
+            ByteBuffer header = ByteBuffer.wrap(data);
+            if (header.getLong() != PNG || header.getInt() != 13 || header.getInt() != 0x49484452) {
+                throw new IOException("Expected a PNG");
             }
-        } finally {
-            reader.dispose();
+            int width = header.getInt(), height = header.getInt();
+            if (width != 64 || (height != 64 && height != 32)) throw new IOException("Invalid skin dimensions");
+            try (var image = NativeImage.read(data)) {
+                if (image.getWidth() != width || image.getHeight() != height) throw new IOException("Invalid skin image");
+            }
+            Files.createDirectories(FILE.getParent());
+            staged = Files.createTempFile(FILE.getParent(), "skin-", ".png");
+            Files.write(staged, data);
+            return staged;
+        } catch (IOException | RuntimeException e) {
+            if (staged != null) delete(staged);
+            throw new CompletionException(e);
         }
     }
 
-    private static void deleteQuietly(Path path) {
-        try { Files.deleteIfExists(path); } catch(IOException ignored) { }
+    private static void persist(Path staged) throws IOException {
+        try {
+            Files.move(staged, FILE, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException e) {
+            Files.move(staged, FILE, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
-    public static void clear() {
-        GENERATION.incrementAndGet();
-        synchronized(LOCK) {
-            skin=null;
-            started=true;
-            deleteQuietly(target());
+    private static void release(Minecraft client) {
+        if (skin != null) client.getTextureManager().release(skin.body().texturePath());
+        skin = null;
+    }
+
+    private static void delete(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException e) {
+            SlamaonClient.LOG.warn("Could not remove local skin file {}", file.getFileName(), e);
         }
     }
 }

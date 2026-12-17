@@ -11,11 +11,16 @@ on:
       - '.github/workflows/build.yml'
   pull_request:
   workflow_dispatch:
+    inputs:
+      sodium_check:
+        description: Run the wardrobe game test with Sodium for Minecraft 26.3
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -23,24 +28,117 @@ jobs:
           distribution: temurin
           java-version: '25'
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Build with Java 25
+        shell: bash
+        run: |
+          chmod +x gradlew
+          if ! ./gradlew clean build --no-daemon > gradle-build.log 2>&1; then
+            cat gradle-build.log
+            {
+              echo '### Gradle build failed'
+              echo '```text'
+              tail -140 gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            details=$(tail -140 gradle-build.log)
+            details=${details//%/%25}
+            details=${details//$'\n'/%0A}
+            printf '::error title=Gradle build failed::%s\n' "$details"
+            exit 1
+          fi
+          cat gradle-build.log
+      - name: Check preview API
+        run: |
+          find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' | while read -r candidate; do
+            if jar tf "$candidate" | grep -Fx 'net/minecraft/client/renderer/entity/state/AvatarRenderState.class' >/dev/null; then
+              javap -p -c -classpath "$candidate" net.minecraft.client.gui.render.pip.GuiSkinRenderer
+              javap -p -classpath "$candidate" net.minecraft.client.renderer.item.ItemStackRenderState net.minecraft.client.renderer.item.ItemModelResolver net.minecraft.client.renderer.item.ItemModel net.minecraft.client.renderer.state.gui.pip.GuiSkinRenderState
+              javap -p -classpath "$candidate" net.minecraft.client.Minecraft | grep -iE 'itemmodel|modelmanager'
+              break
+            fi
+          done
+      - name: Minecraft 26.3 wardrobe game test
+        timeout-minutes: 8
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth mesa-vulkan-drivers libgl1-mesa-dri
+          mkdir -p build/run/clientGameTest
+          printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > build/run/clientGameTest/options.txt
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/slamaon-runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          if ! timeout --signal=QUIT --kill-after=15s 240s xvfb-run -a -s '-screen 0 1280x800x24 +extension GLX -noreset' ./gradlew -PwardrobeGameTest runClientGameTest --no-daemon > wardrobe-test.log 2>&1 ||
+             ! grep -F 'SLAMAON_GAME_TEST_PASSED' wardrobe-test.log; then
+            cat wardrobe-test.log
+            client_jar=$(find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' -print 2>/dev/null |
+              while read -r candidate; do
+                if jar tf "$candidate" | grep -Fx 'net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer.class' >/dev/null; then
+                  printf '%s\n' "$candidate"
+                  break
+                fi
+              done)
+            if [ -n "$client_jar" ]; then
+              javap -p -c -classpath "$client_jar" net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer |
+                grep -E 'submitArmWithItem|ItemStackRenderState.submit|renderPlayerArm' > hand-renderer.log || true
+            fi
+            python3 - <<'PYTHON'
+          from pathlib import Path
+
+          def annotate(title, content):
+              content = content.replace(chr(0), '')
+              for start in range(0, len(content), 2700):
+                  chunk = content[start:start+2700].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f'::error title={title}::{chunk}')
+
+          log = Path('wardrobe-test.log').read_text(errors='replace')
+          runtime = Path('build/run/clientGameTest/logs/latest.log')
+          if runtime.is_file():
+              annotate('Minecraft log', runtime.read_text(errors='replace')[-8100:])
+          else:
+              annotate('Gradle launch log', log[-5400:])
+          renderer = Path('hand-renderer.log')
+          if renderer.is_file():
+              annotate('Minecraft 26.3 hand renderer', renderer.read_text(errors='replace'))
+          PYTHON
+            {
+              echo '### Minecraft wardrobe test failed'
+              echo '```text'
+              tail -100 wardrobe-test.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo 'Minecraft 26.3 passed: packaged JAR, wardrobe cards, PNG skin, third-person outfit and first-person sword and pickaxe.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Wardrobe screenshots
+        uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: winter-previews
+          path: build/run/clientGameTest/**/screenshots/**/*.png
+          retention-days: 7
+          if-no-files-found: warn
       - name: Checksum
         run: |
           cd build/libs
-          sha256sum MenuSalamoN-26.3-2.1.1.jar > SHA256SUMS.txt
+          sha256sum MenuSalamoN-26.3-2.4.0.jar > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          printf '\nSHA-256: `%s`\n' "$(cut -d ' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload build artifact
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         timeout-minutes: 5
         continue-on-error: true
         with:
-          name: MenuSalamoN-26.3-2.1.1
-          path: |
-            build/libs/MenuSalamoN-26.3-2.1.1.jar
-            build/libs/SHA256SUMS.txt
+          name: MenuSalamoN-26.3-2.4.0.jar
+          archive: false
+          path: build/libs/MenuSalamoN-26.3-2.4.0.jar
           if-no-files-found: error
           retention-days: 14
-          compression-level: 0
       - name: Publish fallback JAR release
         if: steps.upload.outcome == 'failure' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
@@ -48,19 +146,58 @@ jobs:
         run: |
           TAG="ci-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$TAG" \
-            build/libs/MenuSalamoN-26.3-2.1.1.jar \
+            build/libs/MenuSalamoN-26.3-2.4.0.jar \
             build/libs/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "MenuSalamoN CI build ${GITHUB_RUN_NUMBER}" \
             --notes "Fallback download: the Actions artifact service failed to finalize the archive." \
             --prerelease
-          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.1.1.jar"
+          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.4.0.jar"
+      - name: Minecraft 26.3 with Sodium
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.sodium_check)
+        timeout-minutes: 5
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          SDL_VIDEODRIVER: x11
+          SDL_AUDIODRIVER: dummy
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/slamaon-runtime"
+          mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+          pack="$RUNNER_TEMP/slamaon-sodium.jar"
+          curl --fail --silent --show-error --get 'https://api.modrinth.com/v2/project/sodium/version' \
+            --data-urlencode 'game_versions=["26.3"]' --data-urlencode 'loaders=["fabric"]' > sodium-versions.json
+          version=$(jq -e -r 'map(select(.version_type == "release")) | first | .version_number' sodium-versions.json)
+          read -r url sha < <(jq -e -r 'map(select(.version_type == "release")) | first | .files[] | select(.primary) | [.url,.hashes.sha512] | @tsv' sodium-versions.json)
+          curl --fail --silent --show-error --location "$url" --output "$pack"
+          printf '%s  %s\n' "$sha" "$pack" | sha512sum --check -
+          rm -rf build/run/clientGameTest
+          mkdir -p build/run/clientGameTest
+          printf 'version:4896\npreferredGraphicsBackend:"opengl"\n' > build/run/clientGameTest/options.txt
+          timeout --kill-after=15s 240s xvfb-run -a ./gradlew -PwardrobeGameTest "-PwardrobeCompatibilityJar=$pack" \
+            runClientGameTest --no-daemon | tee sodium-test.log
+          grep -F 'SLAMAON_GAME_TEST_PASSED' sodium-test.log
+          printf '\nWardrobe game checks passed with Sodium %s.\n' "$version" >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish pull request preview
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="preview-pr-${{ github.event.pull_request.number }}-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" \
+            build/libs/MenuSalamoN-26.3-2.4.0.jar \
+            build/libs/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "MenuSalamoN 2.4.0 preview · PR #${{ github.event.pull_request.number }}" \
+            --notes "Automated preview build. Minecraft 26.3 GameTest and Sodium checks passed in this workflow run." \
+            --prerelease
+          echo "Public JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.4.0.jar" >> "$GITHUB_STEP_SUMMARY"
       - name: Publish final JAR
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v2.1.1 >/dev/null 2>&1; then
-            gh release create v2.1.1 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.1.1 · Fabric 26.3' --notes-file docs/RELEASE.md
+          if ! gh release view v2.4.0 >/dev/null 2>&1; then
+            gh release create v2.4.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.4.0 · Fabric 26.3' --notes-file docs/RELEASE.md
           fi
-          gh release upload v2.1.1 build/libs/MenuSalamoN-26.3-2.1.1.jar build/libs/SHA256SUMS.txt --clobber
+          gh release upload v2.4.0 build/libs/MenuSalamoN-26.3-2.4.0.jar build/libs/SHA256SUMS.txt --clobber

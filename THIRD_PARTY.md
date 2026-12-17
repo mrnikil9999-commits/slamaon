@@ -47,3 +47,15 @@ The linked MP4 was obtained from the page's public video URL on fs.oblakoteka.ru
 `textures/gui/sakura.png` retains its legacy resource path but is now a poster from this video. The previous generated sakura scene is no longer the active background. Its procedural fallback code and Bedrock particle sprites remain available if video metadata is absent.
 
 Minecraft's title logo and account skin are loaded at runtime from the game and SkinManager; neither is bundled as a copied player skin or game logo. Public skin lookup additionally uses Mojang profile/session services and textures.minecraft.net. Official name changes use the authenticated Minecraft Services API only after explicit in-game confirmation.
+
+## Wardrobe texture palette and rendering references
+
+The wardrobe textures and icons use RGB colors sampled from `models/Textures/colormap.png` in
+[Kenney's Starter Kit 3D Platformer](https://github.com/KenneyNL/Starter-Kit-3D-Platformer/tree/3fa8a04b1c01ab23db43123d4ce814a34c3fc7f0)
+(MIT, © 2023 Kenney). The license is included in `assets/slamaon/licenses/kenney-platformer.txt`.
+The voxel geometry, texture patterns, thumbnails, winter decorations, and UI sounds are original.
+
+[Cosmetica](https://github.com/Cosmetica-cc/Cosmetica/tree/f45bb35d015487909808d62ed9e8ddedde26873f)
+was consulted for its client-side attachment approach.
+[Fabric's 26.3 rendering examples](https://github.com/FabricMC/fabric/tree/798eca0911b31e1a79f21b42d83a1b8ad78f30d9/fabric-rendering-v1)
+were consulted for the avatar layer and render state APIs.

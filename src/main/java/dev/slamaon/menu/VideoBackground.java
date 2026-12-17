@@ -43,30 +43,23 @@ public final class VideoBackground {
         }
     }
 
-    public static boolean isConfigured() { return INFO!=null; }
+    public static boolean isConfigured() { return INFO!=null && SlamaonClient.settings.video; }
 
     public static boolean draw(GuiGraphicsExtractor g,int w,int h,float alpha) {
-        if(INFO==null)return false;
-        if(player==null)player=new Player();
-
-        // A decoder failure after a successful frame must not leave that stale frame on screen.
-        if(player.failed) {
-            drawPoster(g,w,h,alpha);
-            return true;
-        }
-
-        int requested=(int)((MenuArt.time()*INFO.fps)%INFO.count);
-        player.request(requested);
+        if (!isConfigured() || w<=0 || h<=0) return false;
+        if (player==null) player=new Player();
+        if (player.failed || player.closed) return false;
+        player.request((int)((MenuArt.time()*INFO.fps)%INFO.count));
         player.upload();
+        if (player.texture==null || !MenuArt.textureReady(FRAME)) return false;
         float fit=Math.max(w/(float)INFO.width,h/(float)INFO.height);
         int iw=(int)Math.ceil(INFO.width*fit),ih=(int)Math.ceil(INFO.height*fit);
-        g.enableScissor(0,0,w,h);
-        MenuArt.image(g,player.texture==null?MenuArt.BACKGROUND:FRAME,(w-iw)/2,(h-ih)/2,iw,ih,alpha);
-        g.fillGradient(0,0,w,h/4,MenuArt.fade(0x2609121b,alpha),MenuArt.fade(0x0009121b,alpha));
-        g.fillGradient(0,h*3/4,w,h,MenuArt.fade(0x00071216,alpha),MenuArt.fade(0x80071216,alpha));
-        g.disableScissor();
+        MenuArt.image(g,FRAME,(w-iw)/2,(h-ih)/2,iw,ih,alpha);
+        g.fillGradient(0,0,w,h,MenuArt.fade(0x39071c39,alpha),MenuArt.fade(0x52061123,alpha));
         return true;
     }
+
+    public static boolean playing() { return player!=null && player.texture!=null && !player.failed; }
 
     private static void drawPoster(GuiGraphicsExtractor g,int w,int h,float alpha) {
         float fit=Math.max(w/(float)MenuArt.backgroundWidth,h/(float)MenuArt.backgroundHeight);

@@ -27,13 +27,15 @@ public final class BedrockAssets {
         MenuArt.image(g,id(name),x+(size-w)/2,y+(size-h)/2,w,h);
     }
     public static void panel(GuiGraphicsExtractor g,String name,int x,int y,int w,int h,float alpha) {
+        Identifier texture = id(name);
+        if (!MenuArt.textureReady(texture)) return;
         int[] s=SIZES.get(name);int sw=s[0],sh=s[1];
         // Bedrock JSON nine-slice border. Corners stay pixel sharp at every window size.
         int b=sw==5&&sh==5?2:1;
         int[] sx={0,b,sw-b,sw},sy={0,b,sh-b,sh};
         int[] dx={x,x+b,x+w-b,x+w},dy={y,y+b,y+h-b,y+h};
         for(int row=0;row<3;row++) for(int col=0;col<3;col++) {
-            g.blit(RenderPipelines.GUI_TEXTURED,id(name),dx[col],dy[row],sx[col],sy[row],dx[col+1]-dx[col],dy[row+1]-dy[row],sx[col+1]-sx[col],sy[row+1]-sy[row],sw,sh,MenuArt.fade(0xffffffff,alpha));
+            g.blit(RenderPipelines.GUI_TEXTURED,texture,dx[col],dy[row],sx[col],sy[row],dx[col+1]-dx[col],dy[row+1]-dy[row],sx[col+1]-sx[col],sy[row+1]-sy[row],sw,sh,MenuArt.fade(0xffffffff,alpha));
         }
     }
 }

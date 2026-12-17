@@ -1,5 +1,5 @@
 plugins { id 'net.fabricmc.fabric-loom' version '1.20.2' }
-version = '2.1.1'
+version = '2.4.0'
 group = 'dev.slamaon'
 base { archivesName = 'MenuSalamoN-26.3' }
 repositories { mavenCentral() }
@@ -17,3 +17,38 @@ processResources { inputs.property 'version', project.version; filesMatching('fa
 jar { from("LICENSE"); from("THIRD_PARTY.md") }
 
 tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
+if (providers.gradleProperty('wardrobeGameTest').isPresent()) {
+    fabricApi.configureTests {
+        createSourceSet = true
+        modId = 'slamaon-gametest'
+        enableGameTests = false
+        clearRunDirectory = false
+    }
+    dependencies {
+        gametestImplementation 'net.fabricmc.fabric-api:fabric-api:0.169.4+26.3'
+        def compatibilityJar = providers.gradleProperty('wardrobeCompatibilityJar')
+        if (compatibilityJar.isPresent()) {
+            gametestRuntimeOnly files(compatibilityJar.get())
+        }
+    }
+    def packagedMod = tasks.named('jar').flatMap { it.archiveFile }
+    sourceSets.gametest.runtimeClasspath = sourceSets.gametest.runtimeClasspath - sourceSets.main.output + files(packagedMod)
+}
+
+// Compile the art tool separately so it never ships in the mod.
+def winterClasses = layout.buildDirectory.dir('winterClasses')
+def winterImages = layout.buildDirectory.dir('winterImages')
+def compileArt = tasks.register('compileWinterArt', JavaCompile) {
+    source files('tools/WinterArt.java', 'src/main/java/dev/slamaon/menu/CosmeticCatalog.java')
+    classpath = files()
+    destinationDirectory.set(winterClasses)
+}
+def art = tasks.register('winterArt', JavaExec) {
+    dependsOn compileArt
+    classpath = files(winterClasses)
+    mainClass = 'WinterArt'
+    args winterImages.get().asFile.absolutePath
+    jvmArgs '-Djava.awt.headless=true'
+    outputs.dir(winterImages)
+}
+processResources { from(art) }

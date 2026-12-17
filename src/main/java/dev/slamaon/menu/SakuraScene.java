@@ -1,10 +1,9 @@
 package dev.slamaon.menu;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.RenderPipelines;
 import java.util.Random;
 
-/** Continuous time, three depth layers, official Bedrock cherry petal sprite atlas. */
+/** Continuous time, three depth layers, snow crystals. */
 public final class SakuraScene {
     private static final float[] X=new float[108],Y=new float[108],SPEED=new float[108],PHASE=new float[108];
     static {
@@ -49,6 +48,8 @@ public final class SakuraScene {
             g.pose().popMatrix();
         }
         int count=SlamaonClient.settings.particles==2?96:SlamaonClient.settings.particles==1?36:0;
+        var snowTexture = WinterPanel.STAR;
+        if (!MenuArt.textureReady(snowTexture)) count = 0;
         for(int i=0;i<count;i++) {
             int layer=i%3;float depth=layer==0?.65f:layer==1?1.1f:1.75f;
             float px=(float)(wrap(X[i]+t*.006*SPEED[i]+Math.sin(t*.48+PHASE[i])*.035)*(w+36))-18;
@@ -61,9 +62,8 @@ public final class SakuraScene {
             }
             g.pose().pushMatrix();g.pose().translate(px+mouseX*depth*.35f,py+mouseY*depth*.2f);
             g.pose().rotate((float)(PHASE[i]+t*(i%2==0?.34:-.29)));
-            g.pose().scale(.3f+(float)Math.abs(Math.cos(t*.8+PHASE[i]))*.7f,1);
-            int tile=i%12;
-            g.blit(RenderPipelines.GUI_TEXTURED,BedrockAssets.id("cherry_petal_atlas"),0,0,(tile%4)*3,(tile/4)*3,(int)Math.ceil(size),(int)Math.ceil(size),3,3,12,9,MenuArt.fade(0xffffffff,a));
+            if (size<4) g.fill(0,0,2,2,MenuArt.fade(0xffe6f8ff,a));
+            else MenuArt.image(g,snowTexture,-3,-3,7,7,a);
             g.pose().popMatrix();
         }
         // Water glints travel at a slower speed than the airborne particles.
