@@ -32,7 +32,7 @@ public final class MenuArt {
     public static Identifier id(String name) { return Identifier.fromNamespaceAndPath("slamaon", "textures/gui/" + name + ".png"); }
 
     public static void registerEarlyTextures(TextureManager manager) {
-        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, WINTER_TRIM));
+        List<Identifier> textures=new ArrayList<>(List.of(BACKGROUND, LOADING, DESIGNER, WHITE, WINTER_TRIM, WinterPanel.NIGHT, WinterPanel.STAR));
         for(String name:BedrockAssets.SIZES.keySet()) textures.add(BedrockAssets.id(name));
         for (Identifier id : textures) {
             manager.registerAndLoad(id, new SimpleTexture(id) {
@@ -103,5 +103,12 @@ public final class MenuArt {
         int left = cx - width / 2;
         image(g, LOGO, left, y, width, width * 44 / 256, opacity);
         image(g, WINTER_TRIM, left, y - width * 23 / 256, width, width * 66 / 256, opacity);
+        double t = time();
+        for (int i=0;i<5;i++) {
+            float pulse = (float)Math.max(0, Math.sin(t*1.65+i*3.7));
+            int size = 3 + Math.round(5*pulse);
+            image(g, WinterPanel.STAR, left+width*(9+20*i)/100-size/2,
+                y-width*(i%2+1)/100-size/2,size,size,pulse*opacity);
+        }
     }
 }

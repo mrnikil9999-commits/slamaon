@@ -16,14 +16,15 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Unit;
 
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 
 public final class CosmeticModel extends Model.Simple {
-    private static final Map<Cosmetic, CosmeticModel> PREVIEW = new HashMap<>();
-    private static final Map<Cosmetic, CosmeticModel> WORLD = new HashMap<>();
+    private static final Map<Cosmetic, CosmeticModel> PREVIEW = new IdentityHashMap<>();
+    private static final Map<Cosmetic, CosmeticModel> WORLD = new IdentityHashMap<>();
 
     private final Cosmetic item;
+    private final net.minecraft.client.model.geom.ModelPart[] parts;
     private final Identifier texture;
     private final boolean preview;
     private float headPitch, headYaw, armSwing;
@@ -31,6 +32,9 @@ public final class CosmeticModel extends Model.Simple {
     private CosmeticModel(Cosmetic item, boolean preview) {
         super(bake(item), RenderTypes::entityTranslucent);
         this.item = item;
+        parts = new net.minecraft.client.model.geom.ModelPart[item.boxes().size()];
+        var rootJoint = root().getChild("joint");
+        for (int i=0;i<parts.length;i++) parts[i]=rootJoint.getChild("box"+i);
         this.preview = preview;
         texture = Identifier.fromNamespaceAndPath("slamaon", "textures/cosmetics/" + item.id() + ".png");
     }
@@ -98,8 +102,8 @@ public final class CosmeticModel extends Model.Simple {
         if (preview) {
             switch (anchor) {
                 case HEAD -> { joint.xRot = headPitch; joint.yRot = headYaw; }
-                case RIGHT_HAND -> { joint.x = -6.5f; joint.y = 10.3f; joint.z = -5.8f; joint.zRot = armSwing; joint.xRot = -1.3f; }
-                case LEFT_HAND -> { joint.x = 6.5f; joint.y = 10.3f; joint.z = -5.8f; joint.zRot = -armSwing; joint.xRot = -1.3f; }
+                case RIGHT_HAND -> { joint.x = -6.5f; joint.y = 10.3f; joint.z = -5.8f; joint.zRot = armSwing; joint.xRot = .95f; }
+                case LEFT_HAND -> { joint.x = 6.5f; joint.y = 10.3f; joint.z = -5.8f; joint.zRot = -armSwing; joint.xRot = .95f; }
                 case SHOULDER -> { joint.x = -9; joint.y = -1; joint.z = .5f; }
                 case BODY -> { }
             }
@@ -109,13 +113,16 @@ public final class CosmeticModel extends Model.Simple {
         float wave = (float) Math.sin(phase);
         for (int i = 0; i < item.boxes().size(); i++) {
             Box box = item.boxes().get(i);
-            var part = joint.getChild("box" + i);
+            var part = parts[i];
             Motion motion = box.motion();
             switch (motion) {
                 case LEFT_WING, RIGHT_WING -> {
                     int direction = motion == Motion.LEFT_WING ? -1 : 1;
-                    part.yRot = direction * (.25f + wave * (.12f + item.style() * .028f));
-                    part.zRot = direction * (.04f + (float) Math.cos(phase) * .11f);
+                    float reach = Math.abs(box.x()+box.width()/2)-2;
+                    double beat = phase-reach*.048;
+                    part.yRot = -direction * (.34f + (float)Math.sin(beat)*.23f);
+                    part.zRot = direction * (.04f + (float)Math.cos(beat)*.13f);
+                    part.y = 3 + wave*.38f;
                 }
                 case CAPE -> part.xRot = .16f + wave * .12f;
                 case FLOAT -> { part.y = wave * .85f; part.x = (float) Math.sin(phase * .47) * .45f; }
@@ -123,7 +130,8 @@ public final class CosmeticModel extends Model.Simple {
                     part.y = -1.1f + wave * 1.1f;
                     part.x = (float) Math.cos(phase) * .85f;
                     part.yRot = (float) (phase % (2 * Math.PI));
-                    part.visible = !SlamaonClient.settings.animations || Math.sin(phase * 2.4) > -.6;
+                    part.visible = SlamaonClient.settings.particles>0 &&
+                        (!SlamaonClient.settings.animations || Math.sin(phase * 2.4) > -.6);
                 }
                 case CHARM -> { part.zRot = wave * .22f; part.yRot = wave * .27f; }
                 case ORNAMENT -> {

@@ -36,13 +36,17 @@ public final class WardrobeScreen extends Screen {
         x = (width - w) / 2;
         y = (height - h) / 2;
         int inset = 6;
-        int tabWidth = (w - inset * 2) / TAB_COUNT;
+        int columns = (TAB_COUNT+1)/2;
         int top = h < 190 ? 20 : 28;
-        int tabHeight = h < 190 ? 17 : 22;
+        int tabHeight = h < 210 ? 15 : 21;
         int tabsY = y + top;
         for (int i = 0; i < TAB_COUNT; i++) {
             int target = i;
-            addRenderableWidget(new Card(x + inset + i * tabWidth, tabsY, tabWidth - 2, tabHeight,
+            int row = i / columns, col = i % columns;
+            int count = row == 0 ? columns : TAB_COUNT-columns;
+            int left = x + inset + col*(w-2*inset+2)/count;
+            int right = x + inset + (col+1)*(w-2*inset+2)/count;
+            var button = addRenderableWidget(new Card(left, tabsY+row*(tabHeight+2), right-left-2, tabHeight,
                 i == 0 ? "Скин" : SLOTS[i - 1].label, null, () -> {
                     if (tab != target) {
                         tab = target;
@@ -51,11 +55,13 @@ public final class WardrobeScreen extends Screen {
                         rebuildWidgets();
                     }
                 }, i == tab, MenuSounds.TAB));
+            button.tabIndex = i;
+            button.setTooltip(Tooltip.create(button.getMessage()));
         }
 
-        int contentY = tabsY + tabHeight + 5;
+        int contentY = tabsY + tabHeight*2 + 7;
         int bottom = y + h - 24;
-        boolean side = w >= 300 || h < 216;
+        boolean side = w >= 260 || h < 245;
         ax = x + inset;
         ay = contentY;
         aw = side ? Math.max(70, Math.min(208, w * 39 / 100)) : w - inset * 2;
@@ -68,6 +74,7 @@ public final class WardrobeScreen extends Screen {
         int avatarW = Math.min(aw - 6, Math.max(16, avatarH * 4 / 3));
         avatar = addRenderableWidget(new AccountSkinWidget(ax + (aw - avatarW) / 2, ay, avatarW, avatarH));
         avatar.setRotation(rotation);
+        avatar.previewSlot(tab==0 ? null : SLOTS[tab-1]);
         card(ax + 3, ay + ah - 17, 21, 14, "‹", () -> turn(-35), MenuSounds.TAB);
         card(ax + aw - 24, ay + ah - 17, 21, 14, "›", () -> turn(35), MenuSounds.TAB);
         if (tab == 0) skinActions();
@@ -91,6 +98,7 @@ public final class WardrobeScreen extends Screen {
             LocalSkin.clear();
             SlamaonClient.settings.skinName = "";
             SlamaonClient.save();
+            rebuildWidgets();
         }, MenuSounds.EQUIP);
     }
 
@@ -100,7 +108,7 @@ public final class WardrobeScreen extends Screen {
         int cols = gw >= 210 ? 3 : 2;
         int cell = (gw + 3) / cols;
         int usable = gh - 19;
-        int rowHeight = usable >= 100 ? 47 : usable >= 49 ? 25 : Math.max(13, usable);
+        int rowHeight = usable >= 44 ? Math.min(63, usable / Math.max(1,usable/44)) : Math.max(15,usable);
         int rows = Math.max(1, usable / rowHeight);
         pageSize = cols * rows;
         pages = (items.size() + pageSize - 1) / pageSize;
@@ -113,7 +121,8 @@ public final class WardrobeScreen extends Screen {
                     WardrobeOutfit.equip(slot, item);
                     updateSelection(slot);
                 }, item.equals(WardrobeOutfit.get(slot)), MenuSounds.EQUIP));
-            card.setTooltip(Tooltip.create(Component.literal(item.label())));
+            String hint = slot.held() ? " • В руке только для категории «" + slot.label + "»" : "";
+            card.setTooltip(Tooltip.create(Component.literal(item.label() + hint)));
         }
         int prevW = 21;
         var prev = card(gx, bottom - 16, prevW, 14, "‹", () -> changePage(-1), MenuSounds.TAB);
@@ -139,6 +148,7 @@ public final class WardrobeScreen extends Screen {
     }
 
     private void changePage(int direction) {
+        opened = System.nanoTime();
         page = Math.clamp(page + direction, 0, pages - 1);
         rebuildWidgets();
     }
@@ -150,11 +160,12 @@ public final class WardrobeScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
         if (minecraft.level == null) scene.draw(g, width, height, mx, my, false);
         g.fill(0, 0, width, height, 0xa608131e);
-        MenuArt.frame(g, x, y, w, h, 0xf2262b2a, 0xff849887);
+        MenuArt.frame(g, x, y, w, h, 0xf00b1933, 0xff87d8fa);
         MenuArt.text(g, "ГАРДЕРОБ", x + 8, y + (h < 190 ? 5 : 8), h < 190 ? .78f : 1.15f, 0xfff0fff2, false);
         MenuArt.text(g, SlamaonClient.displayName(), x + w - 8 - Math.round(MenuArt.width(SlamaonClient.displayName()) * .72f),
-            y + 7, .72f, 0xffb7cfca, false);
-        MenuArt.frame(g, ax, ay, aw, ah, 0xff182e32, 0xff688779);
+            y + 7, .72f, 0xffabe6ff, false);
+        MenuArt.frame(g, ax, ay, aw, ah, 0xff102645, 0xff619ac5);
+        WinterPanel.draw(g,ax,ay,aw,ah,1,0,false);
         if (tab != 0 && gw >= 132) {
             MenuArt.text(g, (page + 1) + "/" + pages, gx + (gw + 4) / 2, gy + gh - 12, .68f, 0xffaabdb2, true);
         }
@@ -170,6 +181,7 @@ public final class WardrobeScreen extends Screen {
         private final Cosmetic item;
         private final Runnable action;
         private final net.minecraft.sounds.SoundEvent sound;
+        private int tabIndex = -1;
         private boolean selected;
         private long previousTick, selectedAt;
         private float hover;
@@ -200,10 +212,8 @@ public final class WardrobeScreen extends Screen {
             hover = anim ? hover + (target - hover) * (1 - (float)Math.exp(-frame * 16)) : target;
             float fade = !anim || item == null ? 1 : Math.clamp((now - opened) / 170_000_000f, 0, 1);
             int bx = getX(), by = getY(), bw = getWidth(), bh = getHeight();
-            int edge = selected ? 0xff92d383 : isFocused() ? 0xfff1e7ba : 0xff586c64;
-            BedrockAssets.panel(g, "button_borderless_dark", bx, by, bw, bh, 1);
-            MenuArt.frame(g, bx + 1, by + 1, bw - 2, bh - 2, selected ? 0xd8407747 : 0x60233232, edge);
-            g.fill(bx + 2, by + 1, bx + bw - 2, by + bh - 1, MenuArt.fade(0x20e5ffe9, hover));
+            WinterPanel.draw(g,bx,by,bw,bh,active?1:.54f,hover,selected);
+            if (isFocused()) g.outline(bx+1,by+1,bw-2,bh-2,0xffffefb8);
             if (selected && anim && now - selectedAt < 370_000_000) {
                 float flash = 1 - (now - selectedAt) / 370_000_000f;
                 g.fill(bx + 2, by + 2, bx + bw - 2, by + bh - 2, MenuArt.fade(0x39e3ffb2, flash));
@@ -211,11 +221,18 @@ public final class WardrobeScreen extends Screen {
             String text = getMessage().getString();
             int tint = active ? 0xfff3fbf7 : 0xff91a2a3;
             if (item != null && bh >= 33) {
-                int size = Math.min(26, bh - 13);
+                int size = Math.round(Math.min(42, bh - 13)*(.82f+.18f*fade));
                 MenuArt.image(g, CosmeticModel.icon(item), bx + (bw - size) / 2, by + 2 - Math.round(hover), size, size, fade);
                 MenuArt.text(g, text, bx + bw / 2f, by + bh - 9, Math.min(.72f, (bw - 6f) / MenuArt.width(text)), MenuArt.fade(tint,fade), true);
             } else {
                 int leading = 0;
+                if (tabIndex>=0 && bw>=70) {
+                    int size = Math.min(16,bh-4);
+                    var icon = tabIndex==0 ? WinterPanel.STAR :
+                        CosmeticModel.icon(CosmeticCatalog.forSlot(SLOTS[tabIndex-1]).getFirst());
+                    MenuArt.image(g,icon,bx+3,by+(bh-size)/2,size,size);
+                    leading=size+4;
+                }
                 if (item != null && bw >= 40) {
                     int size = Math.min(17, bh - 3);
                     MenuArt.image(g, CosmeticModel.icon(item), bx + 2, by + (bh - size) / 2, size, size, fade);

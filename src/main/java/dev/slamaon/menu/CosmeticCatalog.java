@@ -145,6 +145,8 @@ public final class CosmeticCatalog {
                 if (j%2==1) p.put(2,edge+.5f,y+.5f,z-.65f,1,1,3);
             }
         }
+        p.motion=Motion.SPARK;
+        p.pair(2,2+n*1.8f,2-n*(i%2==0?1.05f:1.55f),6+n*.32f,.8f,.8f,.8f);
         return p;
     }
 

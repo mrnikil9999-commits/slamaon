@@ -48,7 +48,7 @@ public class WinterArt {
     static void icon(Cosmetic c) throws Exception {
         var boxes=new ArrayList<>(c.boxes());
         boolean back=c.slot()==Slot.CAPE||c.slot()==Slot.WINGS;
-        boxes.sort(Comparator.comparingDouble(b->(back?1:-1)*(b.z()+b.depth()/2)+.32*b.x()+.22*b.y()));
+        boxes.sort(Comparator.comparingDouble(b->(back?1:-1)*(b.z()+b.depth()/2)+.12*b.x()-.12*b.y()));
         var faces=new ArrayList<Face>();
         double minX=999,minY=999,maxX=-999,maxY=-999;
         for(var b:boxes) {

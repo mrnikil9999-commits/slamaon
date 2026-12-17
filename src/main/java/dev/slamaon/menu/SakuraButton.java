@@ -61,28 +61,33 @@ public final class SakuraButton extends AbstractButton {
 
         if(kind==Kind.NAME) {
             int pillW=w-24;
-            MenuArt.frame(g,x,y,pillW,h,0xe6202424,0xff85806c);
+            WinterPanel.draw(g,x,y,pillW,h,alpha,eased,false);
             DesignerAtlas.draw(g,DesignerAtlas.Card.PENCIL,x+pillW+4,y+(h-16)/2,16,16,alpha);
             float scale=Math.min(.82f,(pillW-16f)/Math.max(1,MenuArt.width(getMessage().getString())));
             g.enableScissor(x+5,y+3,x+pillW-5,y+h-3);
             MenuArt.text(g,getMessage().getString(),x+pillW/2f,y+(h-8*scale)/2+2,scale,MenuArt.fade(0xfff5f0d7,alpha),true);
             g.disableScissor();
         } else if(kind==Kind.SIDE) {
-            DesignerAtlas.draw(g,icon==3?DesignerAtlas.Card.MODS:DesignerAtlas.Card.SETTINGS,x,y,w,h,alpha);
+            WinterPanel.draw(g,x,y,w,h,alpha,eased,kind==Kind.PLAY&&active);
             int is=Math.min(27,h*2/3);
             g.pose().pushMatrix();
             g.pose().translate(0,-eased);
             MenuArt.icon(g,icon,x+(w-is)/2,y+2,is);
             g.pose().popMatrix();
             float scale=Math.min(.78f,(w-6f)/Math.max(1,MenuArt.width(getMessage().getString())));
-            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h*.79f,scale,MenuArt.fade(0xfff4f3df,alpha),true);
+            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h-10,scale,MenuArt.fade(0xfff4f3df,alpha),true);
         } else if(kind==Kind.TAB) {
-            var card=icon==6?DesignerAtlas.Card.NETWORK:icon==0?DesignerAtlas.Card.WARDROBE:DesignerAtlas.Card.SINGLE;
-            DesignerAtlas.draw(g,card,x,y,w,h,alpha);
+            WinterPanel.draw(g,x,y,w,h,alpha,eased,kind==Kind.PLAY&&active);
+            int badge=Math.min(21,h-13);
+            if(badge>=9) {
+                if(icon==0) MenuArt.image(g,CosmeticModel.icon(CosmeticCatalog.forSlot(CosmeticCatalog.Slot.HAT).getFirst()),
+                    x+(w-badge)/2,y+2,badge,badge,alpha);
+                else MenuArt.icon(g,icon,x+(w-badge)/2,y+2,badge);
+            }
             float scale=Math.min(.8f,(w-9f)/Math.max(1,MenuArt.width(getMessage().getString())));
-            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h*.73f,scale,MenuArt.fade(active?0xffeef8ff:0xff9aa7ad,alpha),true);
+            MenuArt.text(g,getMessage().getString(),x+w/2f,y+h-10,scale,MenuArt.fade(active?0xffeef8ff:0xff9aa7ad,alpha),true);
         } else if(kind==Kind.PLAY) {
-            DesignerAtlas.draw(g,DesignerAtlas.Card.PLAY,x,y,w,h,alpha);
+            WinterPanel.draw(g,x,y,w,h,alpha,eased,kind==Kind.PLAY&&active);
             float scale=Math.min(1.25f,(w*.62f)/Math.max(1,MenuArt.width(getMessage().getString())));
             int textWidth=Math.round(MenuArt.width(getMessage().getString())*scale);
             int iconSize=Math.max(14,Math.min(25,(int)(h*.65f)));
@@ -105,7 +110,7 @@ public final class SakuraButton extends AbstractButton {
                 g.disableScissor();
             }
         } else if(kind==Kind.PHONE||kind==Kind.HELP) {
-            DesignerAtlas.draw(g,DesignerAtlas.Card.UPDATES,x,y,w,h,alpha);
+            WinterPanel.draw(g,x,y,w,h,alpha,eased,kind==Kind.PLAY&&active);
             if(kind==Kind.PHONE) {
                 int px=x+w/2-3,py=y+h/2-6;
                 g.outline(px,py,7,12,0xffe6d3a6);
@@ -113,8 +118,7 @@ public final class SakuraButton extends AbstractButton {
                 g.fill(px+3,py+10,px+4,py+11,0xfffff4d0);
             } else MenuArt.text(g,"?",x+w/2f,y+(h-12)/2,1.3f,0xfff6efd6,true);
         } else {
-            var card=kind==Kind.SERVER?DesignerAtlas.Card.SERVER:DesignerAtlas.Card.UPDATES;
-            DesignerAtlas.draw(g,card,x,y,w,h,alpha);
+            WinterPanel.draw(g,x,y,w,h,alpha,eased,kind==Kind.PLAY&&active);
             if(delegate!=null)MenuArt.icon(g,6,x+5,y+5,Math.max(8,h-10));
             float scale=Math.min(kind==Kind.UPDATE?.85f:1f,(w-(delegate!=null?34f:12f))/Math.max(1,MenuArt.width(getMessage().getString())));
             MenuArt.text(g,getMessage().getString(),x+w/2f,y+(h-8*scale)/2,scale,

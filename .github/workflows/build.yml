@@ -103,6 +103,15 @@ jobs:
             exit 1
           fi
           echo 'Minecraft 26.3 passed: packaged JAR, wardrobe cards, PNG skin, third-person outfit and first-person sword and pickaxe.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Wardrobe screenshots
+        uses: actions/upload-artifact@v7
+        if: always()
+        continue-on-error: true
+        with:
+          name: winter-previews
+          path: build/run/clientGameTest/**/screenshots/**/*.png
+          retention-days: 7
+          if-no-files-found: warn
       - name: Checksum
         run: |
           cd build/libs

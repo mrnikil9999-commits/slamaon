@@ -47,6 +47,10 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             var item = CosmeticCatalog.forSlot(slot).getFirst();
             press(context, slot.label);
             press(context, item.label());
+            if (slot==Slot.WINGS) {
+                for (int i=0;i<6;i++) context.waitTick();
+                context.takeScreenshot("wing-selection");
+            }
             require(context.computeOnClient(client -> WardrobeOutfit.get(slot) == item),
                 "Selecting a card did not equip " + item.id());
         }
@@ -98,6 +102,22 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             context.runOnClient(client -> rendered.clear());
             context.waitFor(client -> rendered.contains(Slot.TOOL));
             context.takeScreenshot("tool-first-person");
+            for (Slot slot : List.of(Slot.SHOVEL, Slot.HOE, Slot.MACE)) {
+                String type = switch (slot) {
+                    case SHOVEL -> "iron_shovel";
+                    case HOE -> "iron_hoe";
+                    default -> "mace";
+                };
+                context.runOnClient(client -> rendered.clear());
+                world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:" + type);
+                context.waitFor(client -> rendered.contains(slot));
+            }
+            world.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:stick");
+            context.waitFor(client -> client.player.getMainHandItem().is(Items.STICK));
+            for (int i=0;i<12;i++) context.waitTick();
+            context.runOnClient(client -> rendered.clear());
+            for (int i=0;i<5;i++) context.waitTick();
+            context.runOnClient(client -> require(rendered.stream().noneMatch(Slot::held), "Stick was reskinned"));
         }
 
         // Fabric's test runner requires the vanilla screen during its final cleanup.

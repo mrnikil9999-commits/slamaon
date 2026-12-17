@@ -31,6 +31,9 @@ public final class AccountSkinWidget extends AbstractWidget {
         skin=mc.getSkinManager().createLookup(mc.getGameProfile(),false);
         requestedName=SlamaonClient.settings.skinName.isBlank()?SlamaonClient.accountName():SlamaonClient.settings.skinName;
     }
+    private CosmeticCatalog.Slot previewSlot;
+    public void previewSlot(CosmeticCatalog.Slot slot) { previewSlot = slot; }
+
     public void setRotation(float rotation) { this.rotation = rotation; }
 
     @Override protected void extractWidgetRenderState(GuiGraphicsExtractor g,int mx,int my,float delta) {
@@ -58,20 +61,25 @@ public final class AccountSkinWidget extends AbstractWidget {
         g.fill(getX()+width/4,getBottom()-3,getRight()-width/4,getBottom()-1,0x50051216);
         var outfit = WardrobeOutfit.equipped();
         model.rightHeld = WardrobeOutfit.get(CosmeticCatalog.Slot.SWORD) != null;
-        model.leftHeld = WardrobeOutfit.get(CosmeticCatalog.Slot.TOOL) != null;
+        var tool = previewSlot != null && previewSlot.held() && previewSlot != CosmeticCatalog.Slot.SWORD
+            ? previewSlot : WardrobeOutfit.previewTool();
+        model.leftHeld = tool != null && WardrobeOutfit.get(tool) != null;
         var texture = value.body().texturePath();
         if (!MenuArt.textureReady(texture)) return;
         float scale = (outfit.isEmpty() ? .97f : .76f) * height / 2.125f;
+        if (WardrobeOutfit.get(CosmeticCatalog.Slot.WINGS)!=null) scale=Math.min(scale,width*.36f);
+        final float drawingScale=scale;
         float pitch = -5 + breathe;
         if (outfit.isEmpty()) {
-            g.skin(model, texture, scale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
+            g.skin(model, texture, drawingScale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
         } else {
             WardrobePreviewRenderer.draw(g, () -> {
-                g.skin(model, texture, scale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
+                g.skin(model, texture, drawingScale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
                 for (var item : outfit) {
+                    if (item.slot().held() && item.slot()!=CosmeticCatalog.Slot.SWORD && item.slot()!=tool) continue;
                     var accessory = CosmeticModel.preview(item, headX, headY, model.bob);
                     if (!MenuArt.textureReady(accessory.texture())) continue;
-                    g.skin(accessory, accessory.texture(), scale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
+                    g.skin(accessory, accessory.texture(), drawingScale, pitch, yaw, -1.0625f, getX(), getY(), getRight(), getBottom());
                 }
             });
         }

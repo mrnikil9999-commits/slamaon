@@ -13,6 +13,13 @@ public final class WardrobeOutfit {
 
     public static List<Cosmetic> equipped() { return equipped; }
 
+    static Slot previewTool() {
+        for (Cosmetic item : equipped) {
+            if (item.slot().held() && item.slot()!=Slot.SWORD) return item.slot();
+        }
+        return null;
+    }
+
     public static Cosmetic get(Slot slot) {
         return CosmeticCatalog.find(slot, SlamaonClient.settings.cosmetics.get(slot.key()));
     }
