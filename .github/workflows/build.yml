@@ -154,7 +154,7 @@ jobs:
             --prerelease
           echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.4.0.jar"
       - name: Minecraft 26.3 with Sodium
-        if: github.event_name == 'workflow_dispatch' && inputs.sodium_check
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.sodium_check)
         timeout-minutes: 5
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
