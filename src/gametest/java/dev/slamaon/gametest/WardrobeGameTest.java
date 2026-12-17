@@ -77,6 +77,8 @@ public final class WardrobeGameTest implements FabricClientGameTest {
         context.waitTick();
         press(context, "Скин");
         press(context, "Загрузить PNG");
+        context.waitForScreen(dev.slamaon.menu.SkinFiles.class);
+        context.runOnClient(client -> client.gui.screen().onClose());
         context.waitForScreen(LocalSkinScreen.class);
         Path file = writeSkin();
         context.runOnClient(client -> ((LocalSkinScreen) client.gui.screen()).onFilesDrop(List.of(file)));

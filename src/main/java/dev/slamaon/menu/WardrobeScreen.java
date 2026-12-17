@@ -92,7 +92,7 @@ public final class WardrobeScreen extends Screen {
     private void skinActions() {
         int row = Math.max(13, Math.min(24, (gh - 13)/4));
         int by = gy + Math.max(2, (gh - row * 4)/2);
-        card(gx, by, gw, row - 2, "Загрузить PNG", () -> minecraft.gui.setScreen(new LocalSkinScreen(this)), MenuSounds.PRESS);
+        card(gx, by, gw, row - 2, "Загрузить PNG", () -> { var screen=new LocalSkinScreen(this); minecraft.gui.setScreen(screen); screen.browse(); }, MenuSounds.PRESS);
         card(gx, by + row, gw, row - 2, "Скин по нику", () -> minecraft.gui.setScreen(new SkinSourceScreen(this)), MenuSounds.PRESS);
         card(gx, by + row * 2, gw, row - 2, "Части скина", () ->
             minecraft.gui.setScreen(new SkinCustomizationScreen(this, minecraft.options)), MenuSounds.PRESS);

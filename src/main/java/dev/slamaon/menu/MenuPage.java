@@ -57,7 +57,7 @@ public final class MenuPage extends Screen {
 
             button(bx,y+h-58,bw,"Анимации меню",()->minecraft.gui.setScreen(new MenuPage(this,4)));
         } else {
-            int step=Math.clamp((h-76)/4,16,30);
+            int step=Math.clamp((h-76)/5,14,29);
             int top=y+42;
             toggle(bx,top,bw,step,"Анимации: "+on(SlamaonClient.settings.animations),
                 ()->SlamaonClient.settings.animations=!SlamaonClient.settings.animations);
@@ -65,6 +65,8 @@ public final class MenuPage extends Screen {
                 ()->SlamaonClient.settings.parallax=!SlamaonClient.settings.parallax);
             toggle(bx,top+step*2,bw,step,"Снег: "+new String[]{"выключен","умеренно","много"}[SlamaonClient.settings.particles],
                 ()->SlamaonClient.settings.particles=(SlamaonClient.settings.particles+1)%3);
+            toggle(bx,top+step*4,bw,step,"Фон: "+(SlamaonClient.settings.video?"видео":"зимний лес"),
+                ()->SlamaonClient.settings.video=!SlamaonClient.settings.video);
             toggle(bx,top+step*3,bw,step,"Вращение игрока: "+(SlamaonClient.settings.rotateSkin?"включено":"выключено"),
                 ()->SlamaonClient.settings.rotateSkin=!SlamaonClient.settings.rotateSkin);
         }
@@ -99,8 +101,8 @@ public final class MenuPage extends Screen {
                 MenuArt.text(g,(offset+1)+"–"+Math.min(mods.size(),offset+rows())+" / "+mods.size(),
                     width/2,y+h-80,.8f,0xffacbdb6,true);
             }
-        } else if(page==4 && h>=220) {
-            MenuArt.text(g,"Настройки сохраняются автоматически",width/2,y+174,.8f,0xffacbdb6,true);
+        } else if(page==4 && h>=240) {
+            MenuArt.text(g,"Настройки сохраняются автоматически",width/2,y+194,.8f,0xffacbdb6,true);
         }
         super.extractRenderState(g,mx,my,delta);
     }

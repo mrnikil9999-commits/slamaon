@@ -13,7 +13,7 @@ public final class LocalSkinScreen extends Screen {
     private final SakuraScene scene = new SakuraScene();
     private EditBox path;
     private SakuraButton submit;
-    private String status = "Перетащите PNG в окно или вставьте путь к файлу";
+    private String status = "Выберите PNG через «Обзор» или перетащите файл в окно";
     private boolean busy;
     private String draft = "";
     private int x, y, w, h;
@@ -32,8 +32,10 @@ public final class LocalSkinScreen extends Screen {
         int inner = w - inset * 2;
         int row = Math.min(25, (h - 47) / 5);
         int start = y + 29;
-        path = addRenderableWidget(new EditBox(font, x + inset, start, inner, row, Component.literal("Путь к PNG")));
-        path.setMaxLength(1024);
+        path = addRenderableWidget(new EditBox(font, x + inset, start, inner-85, row, Component.literal("Путь к PNG")));
+        addRenderableWidget(new SakuraButton(x+inset+inner-81,start,81,row,"Обзор…",-1,
+            SakuraButton.Kind.SMALL,()->minecraft.gui.setScreen(new SkinFiles(this)))).active=!busy;
+        path.setMaxLength(4096);
         path.setValue(draft);
         path.setResponder(value -> draft = value);
         path.setEditable(!busy);
@@ -60,11 +62,13 @@ public final class LocalSkinScreen extends Screen {
         setInitialFocus(path);
     }
 
+    public void browse() { minecraft.gui.setScreen(new SkinFiles(this)); }
+
     private void loadPath() {
         String value = path.getValue().strip();
         if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) value = value.substring(1, value.length() - 1);
         try {
-            if (value.isBlank()) throw new IllegalArgumentException("Empty path");
+            if (value.isBlank()) { minecraft.gui.setScreen(new SkinFiles(this)); return; }
             load(Path.of(value));
         } catch (IllegalArgumentException ex) {
             status = "Проверьте путь к PNG";
