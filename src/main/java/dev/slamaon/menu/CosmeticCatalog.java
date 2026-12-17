@@ -37,33 +37,17 @@ public final class CosmeticCatalog {
     private static final Map<String, Cosmetic> BY_ID = new LinkedHashMap<>();
 
     static {
-        add(Slot.HAT, "frost-crown:Ледяная корона", "spruce-cap:Хвойная шапка",
-            "ember-horns:Угольные рога", "moon-hood:Лунный капюшон",
-            "brass-goggles:Очки механика", "mushroom-cap:Грибная шляпа",
-            "sailor-cap:Шапка капитана", "flower-wreath:Цветочный венок",
-            "crystal-helm:Гранёный шлем", "fox-ears:Лисьи уши");
-        add(Slot.WINGS, "snow-owl:Полярная сова", "rose-moth:Розовая моль",
-            "aurora:Северное сияние", "copper-glider:Медный планёр",
-            "starlight:Звёздные перья", "drake:Угольный дракон",
-            "leafwing:Кленовые листья", "glass-butterfly:Ледяная бабочка",
-            "raven:Ворон", "solar:Солнечные крылья");
-        add(Slot.CAPE, "winter-cloak:Снежный плащ", "copper-banner:Дорожный плащ",
-            "night-weave:Звёздный плащ");
-        add(Slot.SWORD, "icicle:Ледяной клинок", "sunblade:Солнечный меч",
-            "foxblade:Лисий палаш", "moon-sabre:Лунная сабля",
-            "brass-rapier:Латунная рапира", "thorn:Шиповка",
-            "tideblade:Прилив", "bloom-edge:Розовый шип",
-            "prism-sword:Призма", "coal-cleaver:Угольный тесак");
-        add(Slot.TOOL, "frost-pick:Морозная кирка");
-        add(Slot.AXE, "brass-axe:Латунный топор");
-        add(Slot.SHOVEL, "tide-spade:Лопата прилива");
-        add(Slot.HOE, "moon-sickle:Лунный серп");
-        add(Slot.MACE, "ember-hammer:Угольный молот");
-        add(Slot.PET, "snow-bun:Снежный кролик", "leaf-owl:Лесная сова",
-            "ember-fox:Огненный лис", "moon-bat:Лунный нетопырь",
-            "brass-bee:Латунный шмель", "green-frog:Мшистая лягушка",
-            "tide-jelly:Морская медуза", "pink-axolotl:Розовый аксолотль",
-            "prism-cube:Кристальный куб", "coal-dragon:Угольный дракончик");
+        add(Slot.HAT, "yule:Колпак Мороза", "diadem:Корона льда", "antlers:Рога оленя", "fir:Ёлочка");
+        add(Slot.WINGS, "finch:Снегирь", "blizzard:Метель", "northern:Полярная ночь",
+            "pine:Хвоя", "comet:Комета", "borealis:Аврора");
+        add(Slot.CAPE, "stocking:Праздник", "flake:Снежинка", "noel:Звездопад", "grove:Зимний лес");
+        add(Slot.SWORD, "candy:Карамель", "glacier:Ледокол", "twilight:Сумерки", "evergreen:Хвойный шип");
+        add(Slot.TOOL, "pepper:Леденец", "rime:Изморозь", "quartz:Аметист");
+        add(Slot.AXE, "hearth:Очаг", "husk:Наст", "lilac:Сирень");
+        add(Slot.SHOVEL, "sled:Санки", "drift:Сугроб", "plum:Слива");
+        add(Slot.HOE, "ginger:Пряник", "tundra:Тундра", "midnight:Полночь");
+        add(Slot.MACE, "bell:Куранты", "iceberg:Айсберг", "nova:Сверхновая");
+        add(Slot.PET, "frosty:Снеговик", "pingu:Пингвин", "hare:Беляк", "parcel:Подарок");
     }
 
     private CosmeticCatalog() {}
@@ -79,16 +63,11 @@ public final class CosmeticCatalog {
         for (int i = 0; i < entries.length; i++) {
             String[] entry = entries[i].split(":", 2);
             List<Box> boxes = switch (slot) {
-                case HAT -> animatedHat(i);
+                case HAT -> hat(i);
                 case WINGS -> wings(i);
                 case CAPE -> cape(i);
-                case SWORD -> sword(i);
-                case TOOL -> tool(0);
-                case AXE -> tool(1);
-                case SHOVEL -> tool(6);
-                case HOE -> tool(3);
-                case MACE -> tool(2);
                 case PET -> pet(i);
+                default -> weapon(slot, i);
             };
             Cosmetic cosmetic = new Cosmetic(slot, entry[0], entry[1], i, List.copyOf(boxes));
             items.add(cosmetic);
@@ -97,156 +76,176 @@ public final class CosmeticCatalog {
         ITEMS.put(slot, List.copyOf(items));
     }
 
-    private static Box box(Joint joint, int material, float x, float y, float z,
-                           float width, float height, float depth) {
-        return new Box(joint, Motion.STILL, material, x, y, z, width, height, depth);
+    private static final class Parts extends ArrayList<Box> {
+        final Joint joint;
+        Motion motion = Motion.STILL;
+        Parts(Joint joint) { this.joint = joint; }
+        void put(int m, float x, float y, float z, float w, float h, float d) {
+            add(new Box(joint, motion, m, x, y, z, w, h, d));
+        }
+        void pair(int m, float x, float y, float z, float w, float h, float d) {
+            put(m,x,y,z,w,h,d);
+            put(m,-x-w,y,z,w,h,d);
+        }
     }
 
-    private static List<Box> animatedHat(int style) {
-        var boxes = new ArrayList<>(hat(style));
-        int last = boxes.size() - 1;
-        Box trim = boxes.get(last);
-        boxes.set(last, new Box(trim.joint(), Motion.ORNAMENT, trim.material(), trim.x(), trim.y(),
-            trim.z(), trim.width(), trim.height(), trim.depth()));
-        return boxes;
-    }
-
-    private static List<Box> hat(int style) {
-        Joint h = Joint.HEAD;
-        return switch (style) {
-            case 0 -> List.of(box(h, 0, -5,-9,-5,10,2,10), box(h,1,-1,-13,-5,2,4,2),
-                box(h,2,-5,-11,-5,2,2,2),box(h,2,3,-11,-5,2,2,2),box(h,1,-1,-11,3,2,2,2));
-            case 1 -> List.of(box(h,1,-5,-9,-5,10,2,10),box(h,0,-4,-12,-4,8,3,8),
-                box(h,0,-3,-14,-3,6,2,6),box(h,2,-1,-16,-1,2,2,2));
-            case 2 -> List.of(box(h,3,-5,-10,-4,10,2,8),box(h,0,-6,-13,-3,3,3,3),
-                box(h,0,3,-13,-3,3,3,3),box(h,1,-7,-15,-2,2,2,2),box(h,1,5,-15,-2,2,2,2));
-            case 3 -> List.of(box(h,0,-5,-10,-5,10,3,10),box(h,0,-5,-7,-1,2,6,6),
-                box(h,0,3,-7,-1,2,6,6),box(h,1,-3,-11,-5,6,2,1),box(h,2,-1,-12,-5,2,2,1));
-            case 4 -> List.of(box(h,3,-5,-8,-5,10,2,10),box(h,0,-5,-8,-6,4,4,2),
-                box(h,0,1,-8,-6,4,4,2),box(h,2,-4,-7,-7,2,2,1),box(h,2,2,-7,-7,2,2,1));
-            case 5 -> List.of(box(h,1,-6,-10,-6,12,2,12),box(h,0,-5,-13,-5,10,3,10),
-                box(h,0,-3,-14,-3,6,1,6),box(h,2,-4,-12,-6,2,2,1),box(h,2,2,-13,1,2,1,2));
-            case 6 -> List.of(box(h,0,-5,-10,-5,10,3,10),box(h,1,-4,-8,-8,8,1,4),
-                box(h,3,-5,-8,-5,10,1,10),box(h,2,-1,-10,-6,2,2,1));
-            case 7 -> List.of(box(h,3,-5,-9,-5,10,2,10),box(h,0,-5,-10,-5,3,3,2),
-                box(h,0,1,-11,-5,3,3,2),box(h,1,-1,-10,3,3,3,2),box(h,2,2,-10,-6,1,1,1));
-            case 8 -> List.of(box(h,0,-5,-10,-5,10,3,10),box(h,0,-5,-8,-3,2,7,6),
-                box(h,0,3,-8,-3,2,7,6),box(h,1,-2,-13,-3,4,3,6),box(h,2,-1,-10,-6,2,2,1));
-            default -> List.of(box(h,3,-5,-9,-4,10,2,8),box(h,0,-5,-13,-3,3,4,3),
-                box(h,0,2,-13,-3,3,4,3),box(h,1,-4,-13,-4,1,3,1),box(h,1,3,-13,-4,1,3,1));
-        };
-    }
-
-    private static List<Box> wings(int style) {
-        // Span, shoulder height, feather count, sweep, scallop depth and tip height.
-        int[][] shapes = {
-            {10,4,5,1,2,3}, {9,6,4,2,2,1}, {11,3,4,1,1,5}, {11,3,3,2,1,1},
-            {9,4,5,1,1,5}, {10,6,4,2,3,4}, {8,5,5,1,3,2}, {9,7,4,2,2,4},
-            {10,4,5,2,2,2}, {11,5,4,1,2,5}
-        };
-        int[] form = shapes[style];
-        List<Box> pieces = new ArrayList<>();
-        pieces.add(box(Joint.BODY,3,-3,2,2.5f,6,6,2));
-        for (int side : new int[]{-1, 1}) {
-            Motion motion = side < 0 ? Motion.LEFT_WING : Motion.RIGHT_WING;
-            pieces.add(wing(side,motion,1,0,0,0,form[0],2,2));
-            for (int i = 0; i < form[2]; i++) {
-                int reach = form[0] - i * form[3];
-                int level = (i - 1) * 2;
-                pieces.add(wing(side,motion,0,0,level,.35f,reach,2,1.5f));
-                pieces.add(wing(side,motion,i % 2 + 1,reach - 2,level + 1,0,2,form[4],1.3f));
+    private static List<Box> hat(int i) {
+        var p = new Parts(Joint.HEAD);
+        p.put(1,-5,-9,-5,10,2,10);
+        switch (i) {
+            case 0 -> {
+                p.put(0,-4,-12,-4,8,3,8);
+                p.put(0,-2,-14,-3,6,2,6);
+                p.put(0,1,-15,-2,5,2,4);
+                p.motion = Motion.ORNAMENT;
+                p.put(1,5,-14,-1.5f,3,3,3);
             }
-            pieces.add(wing(side,motion,2,form[0]-2,-form[5],.15f,2,form[5]+2,1.6f));
-            pieces.add(wing(side, Motion.SPARK, 2, form[0] + 1, -form[5], .5f, .8f,.8f,.8f));
+            case 1 -> {
+                for (int j=0;j<3;j++) p.pair(0,.1f+j*1.7f,-13+j,-5,1.45f,4-j,1.5f);
+                p.motion = Motion.ORNAMENT;
+                p.put(2,-1,-12,-5.7f,2,2,1);
+            }
+            case 2 -> {
+                p.pair(0,3,-11,-2,3,2,3);
+                p.pair(3,4,-15,0,1.5f,5,1.5f);
+                p.pair(3,5,-13,0,3,1.4f,1.5f);
+                p.pair(3,7,-15,0,1,2,1.5f);
+                p.motion = Motion.ORNAMENT;
+                p.pair(2,6,-12,-.2f,1.4f,1.4f,1.8f);
+            }
+            default -> {
+                for (int j=0;j<3;j++) {
+                    int r=4-j;
+                    p.put(0,-r,-11-2*j,-r,r*2,2,r*2);
+                    p.put(2,j%2==0?-r+1:r-2,-10.7f-2*j,-r-.5f,1,1,1);
+                }
+                p.motion = Motion.ORNAMENT;
+                p.put(2,-1,-17,-1,2,2,2);
+            }
         }
-        return pieces;
+        return p;
     }
 
-    private static Box wing(int side, Motion motion, int material, float x, float y, float z,
-                            float width, float height, float depth) {
-        return new Box(Joint.BODY, motion, material, side < 0 ? -x - width - 2 : x + 2,
-            y + 3, z + 4, width, height, depth);
-    }
-
-    private static List<Box> cape(int style) {
-        List<Box> boxes = new ArrayList<>();
-        boxes.add(box(Joint.BODY,1,-5,1,2.4f,10,2,1.8f));
-        boxes.add(new Box(Joint.BODY,Motion.CAPE,0,-5,2,3.8f,10,style == 1 ? 12 : 14,1));
-        boxes.add(new Box(Joint.BODY,Motion.CAPE,1,-5,style == 1 ? 13 : 15,3.8f,10,1,1.15f));
-        boxes.add(new Box(Joint.BODY,Motion.CAPE,2,-1.5f,6,4.7f,3,4,0.2f));
-        return boxes;
-    }
-
-    private static List<Box> sword(int style) {
-        Joint hand = Joint.RIGHT_HAND;
-        int length = new int[]{13,14,12,14,15,12,15,13,14,11}[style];
-        float width = new float[]{2,3,3,2,1.4f,2.3f,3,2,2.7f,4}[style];
-        float sweep = new float[]{0,0,.4f,2,0,-1.5f,.5f,-.2f,0,1}[style];
-        ArrayList<Box> boxes = new ArrayList<>();
-        boxes.add(box(hand,3,-.8f,-2,-.8f,1.6f,5,1.6f));
-        boxes.add(box(hand,1,-3,-3,-1,6,1.3f,2));
-        boxes.add(box(hand,2,-1,3,-1,2,1.5f,2));
-        for (int i = 0; i < 4; i++) {
-            float taper = i == 3 ? (style == 9 ? width : width * .55f) : width;
-            boxes.add(box(hand,0,-taper/2 + sweep*i/3,-3-(i+1)*length/4f,-.65f,
-                taper,length/4f,1.3f));
-            boxes.add(box(hand,2,-.3f + sweep*i/3,-3-(i+1)*length/4f,-.8f,.6f,length/4f,.22f));
+    private static List<Box> wings(int i) {
+        var p = new Parts(Joint.BODY);
+        p.put(3,-3,1,3,6,6,2);
+        int n = 4+i;
+        for (int sign : new int[]{-1,1}) {
+            p.motion = sign < 0 ? Motion.LEFT_WING : Motion.RIGHT_WING;
+            // Each successive feather overlaps its neighbour in depth.
+            for (int j=0;j<n;j++) {
+                float x=2+j*1.8f, y=2-j*(i%2==0?1.05f:1.55f);
+                float z=5.1f+j*.32f;
+                float length=4+n*.7f+(float)Math.sin(Math.PI*j/(n-1))*4;
+                if (i==2 || i==5) length-=j%2*2;
+                float edge=sign<0?-x-2.2f:x;
+                p.put(0,edge,y,z,2.2f,length,1.6f);
+                p.put(1,edge,y-.5f,z-.36f,2.2f,2.8f,2.32f);
+                p.put(j%3==0?2:1,edge+.3f,y+length,z+.15f,1.6f,1+j%2,1.3f);
+                if (j%2==1) p.put(2,edge+.5f,y+.5f,z-.65f,1,1,3);
+            }
         }
-        boxes.add(new Box(hand,Motion.SPARK,2,sweep-.35f,-length-4,-.4f,.7f,.7f,.7f));
-        return boxes;
+        return p;
     }
 
-    private static List<Box> tool(int style) {
-        Joint h = Joint.LEFT_HAND;
-        ArrayList<Box> boxes = new ArrayList<>();
-        boxes.add(box(h,3,-.75f,-9,-.75f,1.5f,13,1.5f));
-        boxes.add(box(h,1,-1,2,-1,2,2,2));
-        List<Box> head = switch (style) {
-            case 0 -> List.of(box(h,0,-4,-11,-1,8,2,2),box(h,1,-5,-9,-.8f,2,2,1.6f),box(h,2,3,-9,-.8f,2,2,1.6f));
-            case 1 -> List.of(box(h,0,-.8f,-12,-1,6,4,2),box(h,2,4,-12,-1.15f,1.3f,5,2.3f));
-            case 2 -> List.of(box(h,0,-4,-12,-2,8,4,4),box(h,1,-5,-12,-2.5f,1.5f,4,5),box(h,1,3.5f,-12,-2.5f,1.5f,4,5));
-            case 3 -> List.of(box(h,0,-2,-12,-1,7,1.5f,2),box(h,2,4,-12,-1,2,4,2),box(h,1,3.5f,-9,-.8f,1.5f,2,1.6f));
-            case 4 -> List.of(box(h,0,-2.5f,-12,-2.5f,5,5,5),box(h,1,-1.5f,-15,-1.5f,3,3,3),box(h,2,-.75f,-17,-.75f,1.5f,2,1.5f));
-            case 5 -> List.of(box(h,1,-2.5f,-12,-1,1.2f,5,2),box(h,1,1.3f,-13,-1,1.2f,6,2),box(h,2,-1.5f,-9,-1.2f,3,1.5f,2.4f));
-            case 6 -> List.of(box(h,0,-2.5f,-14,-.65f,5,5,1.3f),box(h,2,-1.5f,-15,-.65f,3,1,1.3f));
-            case 7 -> List.of(box(h,0,-4,-11,-1,8,1.5f,2),box(h,1,-4,-13,-1,1,2,2),box(h,1,-.5f,-13,-1,1,2,2),box(h,1,3,-13,-1,1,2,2));
-            case 8 -> List.of(box(h,0,-2.5f,-13,-2,5,5,4),box(h,2,-.5f,-12,-2.3f,1,3,0.4f),box(h,1,-1.5f,-11,-2.3f,3,1,0.4f));
-            default -> List.of(box(h,0,-2.5f,-13,-2.5f,5,5,5),box(h,2,-2,-12,-2.6f,4,3,5.2f),box(h,1,-1,-15,-1,2,2,2));
+    private static List<Box> cape(int i) {
+        var p = new Parts(Joint.BODY);
+        p.put(1,-5,0,2.5f,10,2,1.5f);
+        p.motion=Motion.CAPE;
+        p.put(0,-5,2,3.55f,10,14,1);
+        p.put(1,-5,15,4.55f,10,1,.4f);
+        p.pair(1,4,2,4.55f,1,13,.4f);
+        String[] pattern = switch(i) {
+            case 0 -> new String[]{"10101","01110","11111","00100","11111","00100"};
+            case 1 -> new String[]{"10101","01110","11111","01110","10101"};
+            case 2 -> new String[]{"00100","00100","11111","01110","01010","10001"};
+            default -> new String[]{"00100","01110","00100","01110","11111","00100"};
         };
-        boxes.addAll(head);
-        boxes.add(new Box(h,Motion.CHARM,2,-.5f,4,-.5f,1,1.5f,1));
-        return boxes;
+        for(int y=0;y<pattern.length;y++) for(int x=0;x<5;x++)
+            if(pattern[y].charAt(x)=='1') p.put(2,x-2.5f,y+5,4.55f,1,1,.35f);
+        return p;
     }
 
-    private static List<Box> pet(int style) {
-        Joint p = Joint.SHOULDER;
-        float[] size = switch (style) {
-            case 1, 4, 6 -> new float[]{3.5f,3,3.5f};
-            case 5, 7 -> new float[]{4.5f,2.5f,4};
-            case 8 -> new float[]{3.8f,3.8f,3.8f};
-            default -> new float[]{4,3.5f,3};
-        };
-        ArrayList<Box> boxes = new ArrayList<>();
-        boxes.add(petBox(0,-size[0]/2,-size[1],-size[2]/2,size[0],size[1],size[2]));
-        boxes.add(petBox(3,-1.25f,-2,-size[2]/2-.2f,.75f,.8f,.25f));
-        boxes.add(petBox(3,.5f,-2,-size[2]/2-.2f,.75f,.8f,.25f));
-        switch (style) {
-            case 0 -> { boxes.add(petBox(1,-1.7f,-6,-.6f,1,2.8f,1.3f)); boxes.add(petBox(1,.7f,-6.5f,-.6f,1,3.3f,1.3f)); }
-            case 1 -> { boxes.add(petBox(1,-2.7f,-2.8f,-.5f,1,2.4f,2)); boxes.add(petBox(1,1.7f,-2.8f,-.5f,1,2.4f,2)); boxes.add(petBox(2,-.45f,-1.5f,-2.4f,.9f,.8f,.9f)); }
-            case 2 -> { boxes.add(petBox(1,-1.9f,-5,-1,1,1.5f,1.1f)); boxes.add(petBox(1,.9f,-5,-1,1,1.5f,1.1f)); boxes.add(petBox(2,1.5f,-2.2f,1.1f,2,1.7f,2.3f)); }
-            case 3 -> { boxes.add(petBox(1,-4.2f,-3.3f,0,2.4f,1.5f,1.4f)); boxes.add(petBox(1,1.8f,-3.3f,0,2.4f,1.5f,1.4f)); boxes.add(petBox(2,-1.5f,-4.5f,0,1,1.1f,1)); }
-            case 4 -> { boxes.add(petBox(2,-3.2f,-4,0,2.5f,1,1.6f)); boxes.add(petBox(2,.7f,-4,0,2.5f,1,1.6f)); boxes.add(petBox(3,-1.75f,-2,.6f,3.5f,1.8f,1.2f)); }
-            case 5 -> { boxes.add(petBox(1,-2.3f,-3.4f,-1.8f,1.4f,1.1f,1.4f)); boxes.add(petBox(1,.9f,-3.4f,-1.8f,1.4f,1.1f,1.4f)); boxes.add(petBox(2,-1.5f,-.9f,-2.1f,3,.6f,.2f)); }
-            case 6 -> { for(int i=0;i<4;i++) boxes.add(petBox(2,-1.55f+i*.85f,-.15f,-.6f,.55f,1.7f+(i%2)*.7f,.55f)); }
-            case 7 -> { for(int side:new int[]{-1,1}) for(int i=0;i<3;i++) boxes.add(petBox(1,side<0?-3.15f:2.1f,-3.4f+i*.8f,-1+i*.7f,1.1f,.45f,.85f)); }
-            case 8 -> { boxes.add(petBox(2,-.8f,-5,-.8f,1.6f,1.2f,1.6f)); boxes.add(petBox(1,-2.35f,-2.6f,-.8f,.5f,1.6f,1.6f)); }
-            case 9 -> { boxes.add(petBox(1,-3.2f,-3,0,1.5f,1.1f,2)); boxes.add(petBox(1,1.7f,-3,0,1.5f,1.1f,2)); boxes.add(petBox(2,-.6f,-4.8f,.3f,1.2f,1.3f,1)); boxes.add(petBox(0,-.8f,-1.1f,1.3f,1.6f,1.1f,2.6f)); }
+    private static List<Box> weapon(Slot slot, int i) {
+        var p = new Parts(slot==Slot.SWORD ? Joint.RIGHT_HAND : Joint.LEFT_HAND);
+        int base=slot==Slot.SWORD ? -3 : -10;
+        p.put(3,-.75f,base,-.75f,1.5f,4-base,1.5f);
+        for(int j=base+1;j<4;j+=3) p.put(1,-.82f,j,-.82f,1.64f,.65f,1.64f);
+        p.put(2,-1,3,-1,2,1.4f,2);
+        int y=base-i;
+        if(i>0) p.put(2,-.7f,y,-.7f,1.4f,i,1.4f);
+        switch(slot) {
+            case SWORD -> {
+                p.put(2,-3.5f,y-1,-1,7,1.5f,2);
+                p.pair(1,2.5f,y-2,-1,1,1,2);
+                for(int j=0;j<6;j++) {
+                    float r=(j==5?.65f:1.3f+i*.12f);
+                    p.put(i==0 && j%2==1?1:0,-r,y-3-j*2,-.7f,2*r,2,1.4f);
+                }
+                p.put(2,-.28f,y-11,-.8f,.56f,9,1.6f);
+            }
+            case TOOL -> {
+                p.put(0,-4,y-2,-1,8,2,2);
+                p.pair(1,3,y-1,-1.1f,2,2,2.2f);
+                p.pair(2,4.2f,y+1,-.75f,1,2+i*.5f,1.5f);
+            }
+            case AXE -> {
+                p.put(0,-2,y-2,-1.2f,6,4,2.4f);
+                p.put(1,3,y-3,-1,2,6,2);
+                p.put(2,5,y-3,-.5f,1,6+i,1);
+            }
+            case SHOVEL -> {
+                p.put(0,-2.5f,y-5,-.7f,5,5,1.4f);
+                p.put(1,-1.5f,y-6,-.6f,3,1,1.2f);
+                p.put(2,-.5f,y-4,-.9f,1,4,1.8f);
+            }
+            case HOE -> {
+                p.put(0,-2,y-2,-1,7,2,2);
+                p.put(1,4,y-1,-1.1f,2,3,2.2f);
+                p.put(2,4.5f,y+2,-.6f,1,1+i,1.2f);
+            }
+            case MACE -> {
+                p.put(0,-3,y-4,-3,6,6,6);
+                p.put(1,-3.5f,y-2,-3.5f,7,2,7);
+                p.pair(2,3,y-1.7f,-1,1.5f,1.4f,2);
+                p.put(2,-1,y-5,-1,2,1,2);
+            }
+            default -> throw new IllegalArgumentException(slot.name());
         }
-        boxes.add(new Box(p,Motion.SPARK,2,2.6f,-3,0,.7f,.7f,.7f));
-        return boxes;
+        p.motion=Motion.CHARM;
+        p.put(2,-.45f,4.4f,-.45f,.9f,1.5f,.9f);
+        p.motion=Motion.SPARK;
+        p.put(1,1,y-(slot==Slot.SWORD?14:4),-1,.65f,.65f,.65f);
+        return p;
     }
 
-    private static Box petBox(int material, float x, float y, float z, float w, float h, float d) {
-        return new Box(Joint.SHOULDER,Motion.FLOAT,material,x,y,z,w,h,d);
+    private static List<Box> pet(int i) {
+        var p = new Parts(Joint.SHOULDER);
+        p.motion=Motion.FLOAT;
+        p.put(i==1?3:i==3?0:1,-2,-4,-2,4,4,4);
+        if(i==3) {
+            p.put(2,-.45f,-4.1f,-2.1f,.9f,4.2f,4.2f);
+            p.put(2,-2.1f,-3,-2.1f,4.2f,1,4.2f);
+            p.pair(1,.15f,-5,-.65f,1.4f,1,1.3f);
+        } else {
+            if(i==1) {
+                p.put(1,-1.65f,-3,-2.1f,3.3f,3,.2f);
+                p.pair(3,2,-3,-1,1,2,2);
+            }
+            if(i==0) {
+                p.put(0,-2.3f,-1,-2.3f,4.6f,.85f,4.6f);
+                p.put(3,-2.3f,-4.5f,-2.3f,4.6f,.5f,4.6f);
+                p.put(3,-1.5f,-6,-1.5f,3,1.5f,3);
+            }
+            if(i==2) {
+                p.pair(1,.5f,-7,-1,1.1f,3,1.3f);
+                p.pair(2,.75f,-6.5f,-1.1f,.6f,2,.2f);
+            }
+            p.pair(3,.6f,-2.8f,-2.3f,.6f,.7f,.3f);
+            p.put(2,-.4f,-2,-2.85f,.8f,.6f,.9f);
+        }
+        p.motion=Motion.SPARK;
+        p.put(2,2.7f,-4,0,.65f,.65f,.65f);
+        return p;
     }
 }

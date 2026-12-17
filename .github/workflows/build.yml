@@ -1,7 +1,7 @@
 name: Build and release MenuSalamoN
 on:
   push:
-    branches: [main, 'codex/winter-wardrobe']
+    branches: [main]
     paths:
       - 'src/**'
       - 'build.gradle'
@@ -34,15 +34,6 @@ jobs:
           chmod +x gradlew
           if ! ./gradlew clean build --no-daemon > gradle-build.log 2>&1; then
             cat gradle-build.log
-            find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' | while read -r candidate; do
-              if jar tf "$candidate" | grep -Fx 'net/minecraft/client/renderer/entity/state/AvatarRenderState.class' >/dev/null; then
-                for state in AvatarRenderState HumanoidRenderState ArmedEntityRenderState; do
-                  javap -p -classpath "$candidate" net.minecraft.client.renderer.entity.state.$state || true
-                done
-                javap -p -c -classpath "$candidate" net.minecraft.client.renderer.entity.layers.ItemInHandLayer || true
-                break
-              fi
-            done
             {
               echo '### Gradle build failed'
               echo '```text'
