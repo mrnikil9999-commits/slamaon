@@ -27,10 +27,10 @@ public final class SakuraTitleScreen extends Screen {
         badgeY=logoY+logoWidth*39/256;
         int badgeH=DesignerAtlas.badgeHeight(logoWidth);
         int nameY=badgeY+badgeH+3;
-        int playY=Math.min((int)(height*.67),height-77);
+        int playY=Math.min((int)(height*.67),height-74);
         int playWidth=Math.min(148,Math.max(112,(int)(width*.36f)));
         int playH=Math.clamp((int)(height*.09),32,44),tabH=Math.clamp((int)(height*.074),27,44);
-        int avatarH=Math.max(34,Math.min(135,Math.min((int)(height*.20),playY-nameY-34)));
+        int avatarH=Math.max(16,Math.min(135,Math.min((int)(height*.20),playY-nameY-34)));
         int nameW=Math.min(groupWidth-10,Math.max(88,(int)(MenuArt.width(SlamaonClient.displayName())*.82)+20));
 
         add(cx-nameW/2-12,nameY,nameW+24,20,SlamaonClient.displayName(),11,SakuraButton.Kind.NAME,

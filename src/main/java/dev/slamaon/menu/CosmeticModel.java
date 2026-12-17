@@ -47,8 +47,10 @@ public final class CosmeticModel extends Model.Simple {
         return model;
     }
 
+    private static final Map<Cosmetic, Identifier> ICONS = new IdentityHashMap<>();
     public static Identifier icon(Cosmetic item) {
-        return Identifier.fromNamespaceAndPath("slamaon", "textures/cosmetics/icons/" + item.id() + ".png");
+        return ICONS.computeIfAbsent(item, key ->
+            Identifier.fromNamespaceAndPath("slamaon", "textures/cosmetics/icons/" + key.id() + ".png"));
     }
 
     public Identifier texture() { return texture; }
@@ -74,6 +76,7 @@ public final class CosmeticModel extends Model.Simple {
 
     private static float pivotX(Box box) {
         return switch (box.motion()) {
+            case SPARK -> box.x()+box.width()/2;
             case LEFT_WING -> -2;
             case RIGHT_WING -> 2;
             default -> 0;
@@ -83,6 +86,7 @@ public final class CosmeticModel extends Model.Simple {
     private static float pivotY(Box box) {
         return switch (box.motion()) {
             case LEFT_WING, RIGHT_WING -> 3;
+            case CHARM, SPARK -> box.y();
             case CAPE -> 2;
             default -> 0;
         };
@@ -90,6 +94,7 @@ public final class CosmeticModel extends Model.Simple {
 
     private static float pivotZ(Box box) {
         return switch (box.motion()) {
+            case SPARK -> box.z()+box.depth()/2;
             case LEFT_WING, RIGHT_WING, CAPE -> 4;
             default -> 0;
         };
@@ -127,8 +132,8 @@ public final class CosmeticModel extends Model.Simple {
                 case CAPE -> part.xRot = .16f + wave * .12f;
                 case FLOAT -> { part.y = wave * .85f; part.x = (float) Math.sin(phase * .47) * .45f; }
                 case SPARK -> {
-                    part.y = -1.1f + wave * 1.1f;
-                    part.x = (float) Math.cos(phase) * .85f;
+                    part.y = pivotY(box) - 1.1f + wave * 1.1f;
+                    part.x = pivotX(box) + (float) Math.cos(phase) * .85f;
                     part.yRot = (float) (phase % (2 * Math.PI));
                     part.visible = SlamaonClient.settings.particles>0 &&
                         (!SlamaonClient.settings.animations || Math.sin(phase * 2.4) > -.6);

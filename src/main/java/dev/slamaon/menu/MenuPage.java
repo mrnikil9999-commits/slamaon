@@ -57,19 +57,23 @@ public final class MenuPage extends Screen {
 
             button(bx,y+h-58,bw,"Анимации меню",()->minecraft.gui.setScreen(new MenuPage(this,4)));
         } else {
-            button(bx,y+50,bw,(VideoBackground.isConfigured()?"Видео и анимации: ":"Анимации: ")+on(SlamaonClient.settings.animations),
-                ()->{SlamaonClient.settings.animations=!SlamaonClient.settings.animations;saveRefresh();});
-            if(VideoBackground.isConfigured()) {
-                button(bx,y+80,bw,"Вращение игрока: "+(SlamaonClient.settings.rotateSkin?"включено":"выключено"),
-                    ()->{SlamaonClient.settings.rotateSkin=!SlamaonClient.settings.rotateSkin;saveRefresh();});
-            } else {
-                button(bx,y+80,bw,"Параллакс: "+on(SlamaonClient.settings.parallax),
-                    ()->{SlamaonClient.settings.parallax=!SlamaonClient.settings.parallax;saveRefresh();});
-                button(bx,y+110,bw,"Листва: "+new String[]{"выключена","умеренно","много"}[SlamaonClient.settings.particles],
-                    ()->{SlamaonClient.settings.particles=(SlamaonClient.settings.particles+1)%3;saveRefresh();});
-            }
+            int step=Math.clamp((h-76)/4,16,30);
+            int top=y+42;
+            toggle(bx,top,bw,step,"Анимации: "+on(SlamaonClient.settings.animations),
+                ()->SlamaonClient.settings.animations=!SlamaonClient.settings.animations);
+            toggle(bx,top+step,bw,step,"Параллакс: "+(SlamaonClient.settings.parallax?"включён":"выключен"),
+                ()->SlamaonClient.settings.parallax=!SlamaonClient.settings.parallax);
+            toggle(bx,top+step*2,bw,step,"Снег: "+new String[]{"выключен","умеренно","много"}[SlamaonClient.settings.particles],
+                ()->SlamaonClient.settings.particles=(SlamaonClient.settings.particles+1)%3);
+            toggle(bx,top+step*3,bw,step,"Вращение игрока: "+(SlamaonClient.settings.rotateSkin?"включено":"выключено"),
+                ()->SlamaonClient.settings.rotateSkin=!SlamaonClient.settings.rotateSkin);
         }
         button(bx,y+h-31,bw,"Вернуться",this::onClose);
+    }
+
+    private void toggle(int x,int y,int width,int step,String text,Runnable action) {
+        addRenderableWidget(new SakuraButton(x,y,width,Math.min(23,step-3),text,-1,SakuraButton.Kind.SMALL,
+            ()->{ action.run(); saveRefresh(); }));
     }
 
     private int rows() { return Math.max(1,(h-160)/24); }
@@ -95,9 +99,8 @@ public final class MenuPage extends Screen {
                 MenuArt.text(g,(offset+1)+"–"+Math.min(mods.size(),offset+rows())+" / "+mods.size(),
                     width/2,y+h-80,.8f,0xffacbdb6,true);
             }
-        } else if(page==4) {
-            if(VideoBackground.isConfigured())MenuArt.text(g,"Зацикленный видеофон",width/2,y+124,.85f,0xffc7dccb,true);
-            MenuArt.text(g,"Настройки сохраняются автоматически",width/2,y+150,.8f,0xffacbdb6,true);
+        } else if(page==4 && h>=220) {
+            MenuArt.text(g,"Настройки сохраняются автоматически",width/2,y+174,.8f,0xffacbdb6,true);
         }
         super.extractRenderState(g,mx,my,delta);
     }

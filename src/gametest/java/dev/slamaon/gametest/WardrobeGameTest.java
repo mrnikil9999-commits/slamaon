@@ -3,6 +3,8 @@ package dev.slamaon.gametest;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.slamaon.gametest.mixin.TitleScreenCleanup;
 import dev.slamaon.menu.CosmeticCatalog;
+import dev.slamaon.menu.CosmeticModel;
+import dev.slamaon.menu.HeldAppearance;
 import dev.slamaon.menu.CosmeticCatalog.Slot;
 import dev.slamaon.menu.LocalSkin;
 import dev.slamaon.menu.LocalSkinScreen;
@@ -39,6 +41,15 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             origin.getPaths().stream().anyMatch(path -> path.getFileName().toString().matches("MenuSalamoN-.+\\.jar")),
             "The tested mod must originate from the packaged JAR: " + origin.getPaths());
         context.waitForScreen(SakuraTitleScreen.class);
+        context.runOnClient(client -> {
+            for (Slot slot : Slot.values()) for (var item : CosmeticCatalog.forSlot(slot)) {
+                var preview = CosmeticModel.preview(item, 0, 0, 0);
+                preview.setupAnim(net.minecraft.util.Unit.INSTANCE);
+                require(client.getResourceManager().getResource(preview.texture()).isPresent(), item.id());
+                require(client.getResourceManager().getResource(CosmeticModel.icon(item)).isPresent(), item.id());
+            }
+        });
+        for (int i=0;i<8;i++) context.waitTick();
         context.takeScreenshot("winter-title");
         checkResourceReload(context);
         press(context, "ГАРДЕРОБ");
@@ -74,6 +85,10 @@ public final class WardrobeGameTest implements FabricClientGameTest {
                 .equals(LocalSkin.current().body().texturePath())), "The local skin was not used in the world");
 
             context.runOnClient(client -> {
+                WardrobeOutfit.equip(Slot.AXE, null);
+                require(HeldAppearance.resolve(Items.IRON_AXE.getDefaultInstance()) == null,
+                    "Pickaxe skin leaked onto an axe");
+                WardrobeOutfit.equip(Slot.AXE, CosmeticCatalog.forSlot(Slot.AXE).getFirst());
                 rendered.clear();
                 client.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
             });
