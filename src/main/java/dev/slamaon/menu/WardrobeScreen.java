@@ -17,7 +17,7 @@ public final class WardrobeScreen extends Screen {
     private static final int TAB_COUNT = SLOTS.length + 1;
     private final Screen parent;
     private final SakuraScene scene = new SakuraScene();
-    private int tab, page;
+    private int tab, page, collection;
     private int x, y, w, h, ax, ay, aw, ah, gx, gy, gw, gh;
     private int pageSize, pages;
     private long opened, equippedAt;
@@ -51,6 +51,7 @@ public final class WardrobeScreen extends Screen {
                 i == 0 ? "Скин" : SLOTS[i - 1].label, null, () -> {
                     if (tab != target) {
                         tab = target;
+                        collection = 0;
                         page = 0;
                         opened = System.nanoTime();
                         rebuildWidgets();
@@ -105,7 +106,21 @@ public final class WardrobeScreen extends Screen {
 
     private void cosmetics(int bottom) {
         Slot slot = SLOTS[tab - 1];
-        var items = CosmeticCatalog.forSlot(slot);
+        var all = CosmeticCatalog.forSlot(slot);
+        var packs = all.stream().map(Cosmetic::collection).distinct().toList();
+        var items = collection==0 ? all : all.stream()
+            .filter(c -> c.collection().equals(packs.get(collection-1))).toList();
+        if (packs.size()>1) {
+            String name = collection==0 ? "Все" : packs.get(collection-1);
+            int start = x+Math.min(102,w/3)+10;
+            card(start, y+h-19, Math.min(144,x+w-6-start), 15,
+                name+" · "+items.size()+" ›", () -> {
+                    collection=(collection+1)%(packs.size()+1);
+                    page=0;
+                    opened=System.nanoTime();
+                    rebuildWidgets();
+                },MenuSounds.TAB).setTooltip(Tooltip.create(Component.literal("Сменить коллекцию")));
+        }
         int cols = gw >= 285 && items.size()>12 ? 4 : gw >= 210 ? 3 : 2;
         int cell = (gw + 3) / cols;
         int usable = gh - 19;
@@ -168,8 +183,8 @@ public final class WardrobeScreen extends Screen {
             y + 7, .72f, 0xffabe6ff, false);
         MenuArt.frame(g, ax, ay, aw, ah, 0xff102645, 0xff619ac5);
         WinterPanel.draw(g,ax,ay,aw,ah,1,0,false);
-        if (tab != 0 && gw >= 132) {
-            MenuArt.text(g, (page + 1) + "/" + pages, gx + (gw + 4) / 2, gy + gh - 12, .68f, 0xffaabdb2, true);
+        if (tab != 0 && gw >= 132 && pages>1) {
+            MenuArt.text(g, (page + 1) + "/" + pages, gx + (gw - 6) / 2, gy + gh - 12, .62f, 0xffaabdb2, true);
         }
         super.extractRenderState(g, mx, my, delta);
         if (tab == 0) return;
@@ -244,6 +259,12 @@ public final class WardrobeScreen extends Screen {
             String text = getMessage().getString();
             int tint = active ? 0xfff3fbf7 : 0xff91a2a3;
             if (item != null && bh >= 33) {
+                if (selected) {
+                    int cx=bx+bw-9;
+                    g.fill(cx,by+4,cx+2,by+6,0xffffefb8);
+                    g.fill(cx+2,by+5,cx+4,by+7,0xffffefb8);
+                    g.fill(cx+4,by+3,cx+6,by+5,0xffffefb8);
+                }
                 int accent = switch(item.collection()) {
                     case "Vuzj" -> 0xffff717b;
                     case "Ciso" -> 0xff6dffbb;

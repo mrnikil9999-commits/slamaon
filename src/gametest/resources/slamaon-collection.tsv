@@ -1,1 +1,8 @@
 SWORD	fixture_wand	Ледяной жезл	test
+BOW	fixture_bow	Лук тест	test
+CROSSBOW	fixture_crossbow	Арбалет тест	test
+TRIDENT	fixture_trident	Трезубец тест	test
+SPEAR	fixture_spear	Копьё тест	test
+ROD	fixture_rod	Удочка тест	test
+CARROT	fixture_carrot	Морковь на удочке тест	test
+FUNGUS	fixture_fungus	Гриб на удочке тест	test

@@ -67,6 +67,11 @@ public final class WardrobeGameTest implements FabricClientGameTest {
                 "Selecting a card did not equip " + item.id());
         }
         context.takeScreenshot("wardrobe-outfit");
+        press(context,"Мечи");
+        press(context,"Ледяной жезл");
+        for (int i=0;i<10;i++) context.waitTick();
+        context.takeScreenshot("native-card");
+        press(context,"Карамель");
         context.getInput().resizeWindow(540, 360);
         context.waitTick();
         press(context, "Скин");
@@ -112,6 +117,9 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             for (int i=0;i<15;i++) context.waitTick();
             context.takeScreenshot("sword-first-person");
             context.runOnClient(client -> {
+                require(client.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace(
+                    "items/iron_sword.json")).orElseThrow().sourcePackId().equals("file/slamaon-reload-test"),
+                    "Competing sword pack inactive");
                 var fixture = CosmeticCatalog.find(Slot.SWORD, "fixture_wand");
                 require(fixture != null && fixture.imported(), "Missing model fixture");
                 WardrobeOutfit.equip(Slot.SWORD,fixture);
@@ -177,6 +185,11 @@ public final class WardrobeGameTest implements FabricClientGameTest {
         String packId = "file/slamaon-reload-test";
         try {
             Path pack = Path.of("resourcepacks", "slamaon-reload-test");
+            Path replacement = pack.resolve("assets/minecraft/items/iron_sword.json");
+            Files.createDirectories(replacement.getParent());
+            Files.writeString(replacement, """
+                {"model":{"type":"minecraft:model","model":"minecraft:item/stick"}}
+                """);
             Path logo = pack.resolve("assets/minecraft/textures/gui/title/minecraft.png");
             Files.createDirectories(logo.getParent());
             Files.writeString(pack.resolve("pack.mcmeta"),
@@ -215,7 +228,11 @@ public final class WardrobeGameTest implements FabricClientGameTest {
         context.takeScreenshot("winter-logo-with-resource-pack");
 
         var reset = context.computeOnClient(client -> {
-            client.getResourcePackRepository().setSelected(originalPacks);
+            try {
+                Files.delete(Path.of("resourcepacks/slamaon-reload-test/assets/minecraft/textures/gui/title/minecraft.png"));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
             return client.reloadResourcePacks();
         });
         context.waitFor(client -> reset.isDone(), 800);
