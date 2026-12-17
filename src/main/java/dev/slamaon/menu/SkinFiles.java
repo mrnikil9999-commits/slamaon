@@ -3,6 +3,10 @@ package dev.slamaon.menu;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
+import javax.swing.JFileChooser;
+import javax.swing.SwingUtilities;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -87,24 +91,42 @@ public final class SkinFiles extends Screen {
         button(x+56,y,half,"Выбрать файл…",this::nativeDialog).active=!dialog;
         button(x+60+half,y,w-60-half,"Назад   "+(page+1)+" / "+pages,this::onClose);
     }
+
+    /** Opens the platform file chooser on Swing's event thread, without LWJGL tinyfd. */
+    private Path choosePng(Path folder) throws Exception {
+        AtomicReference<Path> selected=new AtomicReference<>();
+        SwingUtilities.invokeAndWait(()->{
+            JFileChooser chooser=new JFileChooser(folder.toFile());
+            chooser.setDialogTitle("Выберите PNG-скин");
+            chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+            chooser.setAcceptAllFileFilterUsed(false);
+            chooser.setFileFilter(new FileNameExtensionFilter("PNG image (*.png)","png"));
+            if(chooser.showOpenDialog(null)==JFileChooser.APPROVE_OPTION) {
+                Path candidate=chooser.getSelectedFile().toPath();
+                if(candidate.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png"))
+                    selected.set(candidate);
+            }
+        });
+        return selected.get();
+    }
+
     private void nativeDialog() {
         if(dialog) return;
         dialog=true;
         var folder=dir==null?last:dir;
         CompletableFuture.supplyAsync(()->{
-            try(var stack=org.lwjgl.system.MemoryStack.stackPush()) {
-                return org.lwjgl.util.tinyfd.TinyFileDialogs.tinyfd_openFileDialog("Skin PNG",
-                    folder.toString()+java.io.File.separator,stack.pointers(stack.UTF8("*.png")),"PNG",false);
-            }
+            try { return choosePng(folder); }
+            catch(Exception e) { throw new java.util.concurrent.CompletionException(e); }
         }).whenComplete((selected,error)->minecraft.execute(()->{
             dialog=false;
             if(minecraft.gui.screen()!=this) return;
             if(error!=null) {
                 message="Используйте список папок";
                 SlamaonClient.LOG.warn("System file dialog unavailable",error);
-            } else if(selected!=null && !selected.isBlank()) {
-                try { onFilesDrop(List.of(Path.of(selected))); }
-                catch(InvalidPathException ex) { message="Неверный путь"; }
+            } else if(selected!=null) {
+                last=selected.toAbsolutePath().getParent();
+                minecraft.gui.setScreen(parent);
+                parent.onFilesDrop(List.of(selected));
             } else rebuildWidgets();
         }));
     }
