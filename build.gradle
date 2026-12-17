@@ -51,8 +51,4 @@ def art = tasks.register('winterArt', JavaExec) {
     jvmArgs '-Djava.awt.headless=true'
     outputs.dir(winterImages)
 }
-processResources {
-    from(art)
-    // The winter scene never starts the legacy video decoder. Keep its source assets in Git.
-    exclude 'assets/slamaon/video/**'
-}
+processResources { from(art) }

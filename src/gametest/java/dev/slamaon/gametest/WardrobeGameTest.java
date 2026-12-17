@@ -108,6 +108,7 @@ public final class WardrobeGameTest implements FabricClientGameTest {
                 client.options.setCameraType(CameraType.FIRST_PERSON);
             });
             context.waitFor(client -> rendered.contains(Slot.SWORD));
+            for (int i=0;i<15;i++) context.waitTick();
             context.takeScreenshot("sword-first-person");
             context.runOnClient(client -> require(!rendered.contains(Slot.HAT) && !rendered.contains(Slot.WINGS),
                 "Head and back accessories were rendered in first person"));
@@ -116,6 +117,7 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             context.waitFor(client -> client.player.getMainHandItem().is(Items.IRON_PICKAXE));
             context.runOnClient(client -> rendered.clear());
             context.waitFor(client -> rendered.contains(Slot.TOOL));
+            for (int i=0;i<15;i++) context.waitTick();
             context.takeScreenshot("tool-first-person");
             for (Slot slot : List.of(Slot.SHOVEL, Slot.HOE, Slot.MACE)) {
                 String type = switch (slot) {
