@@ -47,6 +47,16 @@ jobs:
             exit 1
           fi
           cat gradle-build.log
+      - name: Check preview API
+        run: |
+          find "$HOME/.gradle/caches/fabric-loom" .gradle -type f -name '*.jar' | while read -r candidate; do
+            if jar tf "$candidate" | grep -Fx 'net/minecraft/client/renderer/entity/state/AvatarRenderState.class' >/dev/null; then
+              javap -p -c -classpath "$candidate" net.minecraft.client.gui.render.pip.GuiSkinRenderer
+              javap -p -classpath "$candidate" net.minecraft.client.renderer.item.ItemStackRenderState net.minecraft.client.renderer.item.ItemModelResolver net.minecraft.client.renderer.item.ItemModel net.minecraft.client.renderer.state.gui.pip.GuiSkinRenderState
+              javap -p -classpath "$candidate" net.minecraft.client.Minecraft | grep -iE 'itemmodel|modelmanager'
+              break
+            fi
+          done
       - name: Minecraft 26.3 wardrobe game test
         timeout-minutes: 8
         env:
@@ -115,7 +125,7 @@ jobs:
       - name: Checksum
         run: |
           cd build/libs
-          sha256sum MenuSalamoN-26.3-2.3.0.jar > SHA256SUMS.txt
+          sha256sum MenuSalamoN-26.3-2.4.0.jar > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           printf '\nSHA-256: `%s`\n' "$(cut -d ' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload build artifact
@@ -124,9 +134,9 @@ jobs:
         timeout-minutes: 5
         continue-on-error: true
         with:
-          name: MenuSalamoN-26.3-2.3.0.jar
+          name: MenuSalamoN-26.3-2.4.0.jar
           archive: false
-          path: build/libs/MenuSalamoN-26.3-2.3.0.jar
+          path: build/libs/MenuSalamoN-26.3-2.4.0.jar
           if-no-files-found: error
           retention-days: 14
       - name: Publish fallback JAR release
@@ -136,13 +146,13 @@ jobs:
         run: |
           TAG="ci-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ATTEMPT}"
           gh release create "$TAG" \
-            build/libs/MenuSalamoN-26.3-2.3.0.jar \
+            build/libs/MenuSalamoN-26.3-2.4.0.jar \
             build/libs/SHA256SUMS.txt \
             --target "$GITHUB_SHA" \
             --title "MenuSalamoN CI build ${GITHUB_RUN_NUMBER}" \
             --notes "Fallback download: the Actions artifact service failed to finalize the archive." \
             --prerelease
-          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.3.0.jar"
+          echo "JAR: https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/MenuSalamoN-26.3-2.4.0.jar"
       - name: Minecraft 26.3 with Sodium
         if: github.event_name == 'workflow_dispatch' && inputs.sodium_check
         timeout-minutes: 5
@@ -173,7 +183,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view v2.3.0 >/dev/null 2>&1; then
-            gh release create v2.3.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.3.0 · Fabric 26.3' --notes-file docs/RELEASE.md
+          if ! gh release view v2.4.0 >/dev/null 2>&1; then
+            gh release create v2.4.0 --target "$GITHUB_SHA" --title 'MenuSalamoN 2.4.0 · Fabric 26.3' --notes-file docs/RELEASE.md
           fi
-          gh release upload v2.3.0 build/libs/MenuSalamoN-26.3-2.3.0.jar build/libs/SHA256SUMS.txt --clobber
+          gh release upload v2.4.0 build/libs/MenuSalamoN-26.3-2.4.0.jar build/libs/SHA256SUMS.txt --clobber

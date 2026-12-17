@@ -17,6 +17,7 @@ public final class SlamaonClient implements ClientModInitializer {
     private static final Path CONFIG = FabricLoader.getInstance().getConfigDir().resolve("slamaon-menu.json");
     public static class Settings {
         public boolean animations = true;
+        public boolean video = true;
         public boolean localSlim = false;
         public boolean rotateSkin = true;
         public boolean parallax = true;

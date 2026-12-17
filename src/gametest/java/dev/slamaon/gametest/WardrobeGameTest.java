@@ -51,6 +51,7 @@ public final class WardrobeGameTest implements FabricClientGameTest {
             }
         });
         for (int i=0;i<8;i++) context.waitTick();
+        context.waitFor(client -> dev.slamaon.menu.VideoBackground.playing(), 300);
         context.takeScreenshot("winter-title");
         checkResourceReload(context);
         press(context, "ГАРДЕРОБ");

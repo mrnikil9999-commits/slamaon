@@ -1,4 +1,4 @@
-# MenuSalamoN 2.3.0 • Зимний гардероб
+# MenuSalamoN 2.4.0 • Зимний гардероб
 
 Для Minecraft Java 26.3, Fabric Loader 0.20.1+ и Java 25.
 

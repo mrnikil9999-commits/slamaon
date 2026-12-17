@@ -1,4 +1,4 @@
-# MenuSalamoN 2.3.0 • Зимний гардероб
+# MenuSalamoN 2.4.0 • Зимний гардероб
 
 Клиентский мод для Minecraft Java 26.3, Fabric Loader 0.20.1+ и Java 25.
 Нужные модули Fabric API встроены в JAR.
@@ -6,7 +6,7 @@
 ## Установка
 
 1. Откройте [сборки GitHub Actions](https://github.com/mrnikil9999-commits/slamaon/actions/workflows/build.yml) и выберите успешную сборку нужной ветки.
-2. Скачайте MenuSalamoN-26.3-2.3.0.jar из Artifacts. Если файл упакован в ZIP, извлеките JAR.
+2. Скачайте MenuSalamoN-26.3-2.4.0.jar из Artifacts. Если файл упакован в ZIP, извлеките JAR.
 3. Закройте игру, уберите предыдущую версию MenuSalamoN из папки mods и поместите туда новый JAR.
 
 ## Гардероб
@@ -19,7 +19,7 @@
 
 ## Сборка
 
-Запустите `./gradlew clean build` с JDK 25. Готовый мод появится в `build/libs/MenuSalamoN-26.3-2.3.0.jar`.
+Запустите `./gradlew clean build` с JDK 25. Готовый мод появится в `build/libs/MenuSalamoN-26.3-2.4.0.jar`.
 Задача `winterArt` создаёт текстуры и иконки из геометрии каталога до упаковки. Для проверки клиента запустите `./gradlew -PwardrobeGameTest runClientGameTest` в графической среде. На Linux в CI используется Xvfb.
 
 Лицензии сторонних материалов перечислены в [THIRD_PARTY.md](THIRD_PARTY.md).
@@ -30,7 +30,7 @@
 
 ```sh
 python -m pip install Pillow numpy
-python tools/private_collection.py build/libs/MenuSalamoN-26.3-2.3.0.jar packs MenuSalamoN-26.3-2.3.0-Personal.jar
+python tools/private_collection.py build/libs/MenuSalamoN-26.3-2.4.0.jar packs MenuSalamoN-26.3-2.4.0-Personal.jar
 ```
 
 Используйте только один JAR. Не публикуйте личную сборку. Условия исходных паков сохраняются в notices внутри неё. Мод читает локальный список при запуске. Категории без моделей скрыты. В дополнительных коллекциях есть копья, трезубцы, луки, арбалеты, удочки и обе удочки с приманкой. Вкладки с несколькими коллекциями получают переключатель внизу рядом с кнопкой «Готово».
